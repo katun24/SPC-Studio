@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Targets plain net8.0, so the compiler refuses any platform-locked type in the core. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- The export check starts AddmusicK and plays what it compiles, which is AmkRun's refusals and
+       SpcNative's calls - both internal, and one copy of each is the rule the two follow. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="SpcStudio.ExportCheck" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <NativeBinaryFolder Condition="$([MSBuild]::IsOSPlatform('Windows'))">..\native\bin\win-x64\</NativeBinaryFolder>
+    <NativeBinaryFolder Condition="$([MSBuild]::IsOSPlatform('Linux'))">..\native\bin\linux-x64\</NativeBinaryFolder>
+    <NativeBinaryFolder Condition="$([MSBuild]::IsOSPlatform('OSX'))">..\native\bin\osx\</NativeBinaryFolder>
+    <NativeBinaryPrefix Condition="!$([MSBuild]::IsOSPlatform('Windows'))">lib</NativeBinaryPrefix>
+    <NativeBinaryExtension Condition="$([MSBuild]::IsOSPlatform('Windows'))">.dll</NativeBinaryExtension>
+    <NativeBinaryExtension Condition="$([MSBuild]::IsOSPlatform('Linux'))">.so</NativeBinaryExtension>
+    <NativeBinaryExtension Condition="$([MSBuild]::IsOSPlatform('OSX'))">.dylib</NativeBinaryExtension>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <NativeLibrary Include="spcaudio" MissingPart="The audio backend" Consequence="audio will be unavailable at run time" />
+    <NativeLibrary Include="spcplay" MissingPart="SPC playback" Consequence="the SPC Player will be unable to play" />
+    <NativeLibrary Include="spcmp3" MissingPart="MP3 export" Consequence="songs and samples cannot be exported to MP3" />
+    <Content Include="$(NativeBinaryFolder)*$(NativeBinaryExtension)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="WarnOnMissingNativeLibraries" BeforeTargets="Build">
+    <ItemGroup>
+      <NativeLibrary Binary="$(NativeBinaryFolder)$(NativeBinaryPrefix)%(Identity)$(NativeBinaryExtension)" />
+    </ItemGroup>
+    <Warning Condition="!Exists('$(MSBuildThisFileDirectory)%(NativeLibrary.Binary)')"
+             Text="%(NativeLibrary.MissingPart) is missing: %(NativeLibrary.Binary) has not been built, so %(NativeLibrary.Consequence)." />
+  </Target>
+
+</Project>

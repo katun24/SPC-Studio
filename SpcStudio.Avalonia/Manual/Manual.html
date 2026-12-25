@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPC Studio Manual</title>
+<style>
+:root { --nav-left: 100px; --nav-width: 233px; --border: #44444E; }
+body { margin: 0; padding-left: calc(var(--nav-left) + var(--nav-width)); font-family: sans-serif; line-height: 1.5; background: #16161A; color: #C8C8D4; }
+nav { position: fixed; top: 0; left: var(--nav-left); bottom: 0; box-sizing: border-box; width: var(--nav-width); padding: 16px; overflow-y: auto; border-right: 1px solid var(--border); }
+a { color: #6CC8E0; }
+ul, h1, h2, h3, h4, h5, h6 { margin-top: 0; margin-bottom: 0; }
+nav ul { list-style: none; padding: 0; margin: 0; }
+nav ul ul { padding-left: 16px; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px 32px; white-space: pre-wrap; tab-size: 16px; line-height: 26px; }
+main h1, main h2, main h3, main h4, main h5, main h6 { line-height: 1.5; }
+main ul { padding-left: 0; list-style: none; }
+main li, main .indented-line { padding-left: 16px; }
+main li { text-indent: -16px; }
+main li::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 10px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+main ul ul > li::before { box-sizing: border-box; border: 1px solid currentColor; background: none; }
+.button-image { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 24px; margin: -4px 0; vertical-align: middle;
+  border: 1px solid var(--border); border-radius: 4px; background: #2A2A33; }
+.button-image svg { width: 14px; height: 14px; fill: currentColor; }
+.button-image.lit { background: #3A3A46; }
+.button-image.row { width: 22px; height: 22px; border: none; background: none; vertical-align: baseline; }
+.button-image.swatch { background: #E85858; }
+.icon-symbols { position: absolute; width: 0; height: 0; }
+</style>
+<script>
+const BulletPattern = /^(?<indent>\t?)- /;
+const IndentPattern = /^\t/;
+const BlockTagPattern = /^(H[1-6]|UL)$/;
+const LineBreak = '\n';
+
+function appendTextLines(lines, text) {
+  text.split(LineBreak).forEach((piece, index) => {
+    if (index > 0) {
+      lines.at(-1).push(LineBreak);
+      lines.push([]);
+    }
+    if (piece) {
+      lines.at(-1).push(piece);
+    }
+  });
+}
+
+function splitIntoLines(container) {
+  const lines = [[]];
+  let followsBlockTag = false;
+  for (const child of [...container.childNodes]) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      const text = child.textContent;
+      appendTextLines(lines, followsBlockTag && text.startsWith(LineBreak) ? text.slice(LineBreak.length) : text);
+      followsBlockTag = false;
+      continue;
+    }
+    if (BlockTagPattern.test(child.tagName)) {
+      lines.push([child], []);
+      followsBlockTag = true;
+      continue;
+    }
+    lines.at(-1).push(child);
+    followsBlockTag = false;
+  }
+  return lines;
+}
+
+function startMatchOf(line, pattern) {
+  if (typeof line[0] !== 'string') {
+    return null;
+  }
+  return line[0].match(pattern);
+}
+
+function blockOf(tagName, line, startMatch) {
+  const block = document.createElement(tagName);
+  block.append(line[0].slice(startMatch[0].length), ...line.slice(1).filter(part => part !== LineBreak));
+  return block;
+}
+
+function sublistOf(listItem) {
+  const existingSublist = listItem.querySelector(':scope > ul');
+  if (existingSublist) {
+    return existingSublist;
+  }
+  const newSublist = document.createElement('ul');
+  listItem.append(newSublist);
+  return newSublist;
+}
+
+function showDashLinesAsBulletPoints() {
+  const mainText = document.querySelector('main');
+  const lines = splitIntoLines(mainText);
+  mainText.replaceChildren();
+  let currentList = null;
+  let lastTopListItem = null;
+  for (const line of lines) {
+    const bulletMatch = startMatchOf(line, BulletPattern);
+    if (!bulletMatch) {
+      currentList = null;
+      lastTopListItem = null;
+      const indentMatch = startMatchOf(line, IndentPattern);
+      if (indentMatch) {
+        const indentedLine = blockOf('div', line, indentMatch);
+        indentedLine.className = 'indented-line';
+        mainText.append(indentedLine);
+        continue;
+      }
+      mainText.append(...line);
+      continue;
+    }
+    const listItem = blockOf('li', line, bulletMatch);
+    if (bulletMatch.groups.indent && lastTopListItem) {
+      sublistOf(lastTopListItem).append(listItem);
+      continue;
+    }
+    if (!currentList) {
+      currentList = document.createElement('ul');
+      mainText.append(currentList);
+    }
+    currentList.append(listItem);
+    lastTopListItem = listItem;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', showDashLinesAsBulletPoints);
+</script>
+</head>
+<body>
+
+<svg class="icon-symbols">
+<symbol id="plus" viewBox="5 5 14 14"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></symbol>
+<symbol id="tray-down" viewBox="2 0.5 20 20"><path d="M2 12H4V17H20V12H22V17C22 18.11 21.11 19 20 19H4C2.9 19 2 18.11 2 17V12M12 15L17.55 9.54L16.13 8.13L13 11.25V2H11V11.25L7.88 8.13L6.46 9.55L12 15Z"/></symbol>
+<symbol id="tray-up" viewBox="2 0.5 20 20"><path d="M2 12H4V17H20V12H22V17C22 18.11 21.11 19 20 19H4C2.9 19 2 18.11 2 17V12M12 2L6.46 7.46L7.88 8.88L11 5.75V15H13V5.75L16.13 8.88L17.55 7.45L12 2Z"/></symbol>
+<symbol id="folder-upload" viewBox="2 2 20 20"><path d="M20,18H4V8H20M20,6H12L10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6M16,17H14V13H11L15,9L19,13H16V17Z"/></symbol>
+<symbol id="content-copy" viewBox="0.5 1 22 22"><path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/></symbol>
+<symbol id="bin" viewBox="3 3 18 18"><path d="M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z"/></symbol>
+<symbol id="restore" viewBox="1 1.5 21 21"><path d="M13,3A9,9 0 0,0 4,12H1L4.89,15.89L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3Z"/></symbol>
+<symbol id="select-all" viewBox="3 3 18 18"><path d="M9,9H15V15H9M7,17H17V7H7M15,5H17V3H15M15,21H17V19H15M19,17H21V15H19M19,9H21V7H19M19,21A2,2 0 0,0 21,19H19M19,13H21V11H19M11,21H13V19H11M9,3H7V5H9M3,17H5V15H3M5,21V19H3A2,2 0 0,0 5,21M19,3V5H21A2,2 0 0,0 19,3M13,3H11V5H13M3,9H5V7H3M7,21H9V19H7M3,13H5V11H3M3,5H5V3A2,2 0 0,0 3,5Z"/></symbol>
+<symbol id="play" viewBox="6.5 5.14 14 14"><path d="M8,5.14V19.14L19,12.14L8,5.14Z"/></symbol>
+<symbol id="pencil" viewBox="3 3 18 18"><path d="M14.06,9L15,9.94L5.92,19H5V18.08L14.06,9M17.66,3C17.41,3 17.15,3.1 16.96,3.29L15.13,5.12L18.88,8.87L20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18.17,3.09 17.92,3 17.66,3M14.06,6.19L3,17.25V21H6.75L17.81,9.94L14.06,6.19Z"/></symbol>
+<symbol id="waveform" viewBox="2 2 20 20"><path d="M22 12L20 13L19 14L18 13L17 16L16 13L15 21L14 13L13 15L12 13L11 17L10 13L9 22L8 13L7 19L6 13L5 14L4 13L2 12L4 11L5 10L6 11L7 5L8 11L9 2L10 11L11 7L12 11L13 9L14 11L15 3L16 11L17 8L18 11L19 10L20 11L22 12Z"/></symbol>
+<symbol id="refresh" viewBox="4 4 16 16"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></symbol>
+<symbol id="playlist-plus" viewBox="3 3.5 19 19"><path d="M3,16H10V14H3M18,14V10H16V14H12V16H16V20H18V16H22V14M14,6H3V8H14V6M14,10H3V12H14V10Z"/></symbol>
+<symbol id="trending-up" viewBox="2 2 20 20"><path d="M16,6L18.29,8.29L13.41,13.17L9.41,9.17L2,16.59L3.41,18L9.41,12L13.41,16L19.71,9.71L22,12V6H16Z"/></symbol>
+<symbol id="trending-neutral" viewBox="3 2.5 19 19"><path d="M22,12L18,8V11H3V13H18V16L22,12Z"/></symbol>
+<symbol id="piano" viewBox="2 2 20 20"><path d="M20 2H4C2.9 2 2 2.9 2 4V20C2 21.11 2.9 22 4 22H20C21.11 22 22 21.11 22 20V4C22 2.9 21.11 2 20 2M14.74 14H15V20H9V14H9.31C9.86 14 10.3 13.56 10.3 13V4H13.75V13C13.75 13.56 14.19 14 14.74 14M4 4H6.8V13C6.8 13.56 7.24 14 7.79 14H8V20H4V4M20 20H16V14H16.26C16.81 14 17.25 13.56 17.25 13V4H20V20Z"/></symbol>
+<symbol id="music-note" viewBox="3 3 18 18"><path d="M12 3V13.55C11.41 13.21 10.73 13 10 13C7.79 13 6 14.79 6 17S7.79 21 10 21 14 19.21 14 17V7H18V3H12Z"/></symbol>
+<symbol id="minus" viewBox="5 5 14 14"><path d="M19,13H5V11H19V13Z"/></symbol>
+<symbol id="content-save" viewBox="3 3 18 18"><path d="M17 3H5C3.89 3 3 3.9 3 5V19C3 20.1 3.89 21 5 21H19C20.1 21 21 20.1 21 19V7L17 3M19 19H5V5H16.17L19 7.83V19M12 12C10.34 12 9 13.34 9 15S10.34 18 12 18 15 16.66 15 15 13.66 12 12 12M6 6H15V10H6V6Z"/></symbol>
+<symbol id="folder-open" viewBox="2 1.395 21.21 21.21"><path d="M19,20H4C2.89,20 2,19.1 2,18V6C2,4.89 2.89,4 4,4H10L12,6H19A2,2 0 0,1 21,8H21L4,8V18L6.14,10H23.21L20.93,18.5C20.7,19.37 19.92,20 19,20Z"/></symbol>
+<symbol id="picture-in-picture-top-right-outline" viewBox="1 1 22 22"><path d="M19,7H11V13H19V7M17,11H13V9H17V11M21,3H3A2,2 0 0,0 1,5V19C1,20.11 1.9,21 3,21H21A2,2 0 0,0 23,19V5C23,3.91 22.1,3 21,3M21,19H3V5H21V19Z"/></symbol>
+<symbol id="open-in-new" viewBox="3 3 18 18"><path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"/></symbol>
+<symbol id="mute" viewBox="0 0 14 14"><path d="M 1,5 H 4 L 8,1.5 V 12.5 L 4,9 H 1 Z"/><path d="M 10,5 A 3,3 0 0 1 10,9 M 11.8,3 A 5.6,5.6 0 0 1 11.8,11" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+<symbol id="solo" viewBox="0 0 14 14"><path d="M 0.5,8 H 3.5 V 13 H 0.5 Z M 10.5,8 H 13.5 V 13 H 10.5 Z"/><path d="M 2,9 V 7 A 5,5 0 0 1 12,7 V 9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+</svg>
+
+<nav>
+<ul>
+<li><a href="#getting-started">Getting Started</a></li>
+<li><a href="#common-workflows">Common Workflows</a></li>
+<li><a href="#basic-concepts">Basic Concepts</a></li>
+<li><a href="#windows">Windows</a></li>
+<li><a href="#piano-roll">Piano Roll</a>
+<ul>
+<li><a href="#note-controls">Note Controls</a></li>
+<li><a href="#scrolling-zooming">Scrolling/Zooming</a></li>
+<li><a href="#ruler-grid">Ruler + Grid</a></li>
+<li><a href="#markers">Markers</a></li>
+</ul></li>
+<li><a href="#transport-bar">Transport Bar</a></li>
+<li><a href="#channel-buttons">Channel Buttons</a></li>
+<li><a href="#side-panel">Side Panel</a>
+<ul>
+<li><a href="#instrument-panel">Instrument Panel</a></li>
+<li><a href="#note-panel">Note Panel</a></li>
+<li><a href="#channel-panel">Channel Panel</a></li>
+<li><a href="#song-panel">Song Panel</a></li>
+</ul></li>
+<li><a href="#lane-stack">Lane Stack</a></li>
+<li><a href="#menus-top-buttons">Menus & Top Buttons</a></li>
+<li><a href="#select-multiple-notes">Select Multiple Notes</a></li>
+<li><a href="#mml-export-options">MML Export Options</a></li>
+<li><a href="#preferences">Preferences</a></li>
+<li><a href="#song-list">Song List</a></li>
+<li><a href="#instrument-picker">Instrument Picker</a></li>
+<li><a href="#sample-editor">Sample Editor</a></li>
+<ul>
+<li><a href="#loop-options">Loop Options</a></li>
+<li><a href="#create-chord-sample">Create Chord Sample</a></li>
+</ul></li>
+<li><a href="#audio-editor">Audio Editor</a></li>
+<li><a href="#spc-player">SPC Player</a></li>
+</ul>
+</nav>
+
+<main>
+<h1>Welcome to SPC Studio!</h1>
+
+This document serves as a manual for people who are completely new to not only SPC Studio, but also to creating music for SMW hacks in general. If you do have experience with SMW music porting/composing, some parts may be familiar already.
+
+SPC Studio can be used to, for example:
+- Compose songs from scratch and insert them directly into your Super Mario World ROM hack.
+- Export songs to MML with various MML optimization techniques.
+- Import songs from MML, SPC, MIDI, a ROM, or directly from SMWCentral.
+- Build up samples and instruments from mp3/wav, or extract them from existing MML/SPC.
+
+If you have any questions about SPC Studio that you can't find answered in this document, or if you have any feedback/suggestions, please <a href="https://discord.gg/kqEdgXBjEe">join the Discord server</a>!
+
+
+<h2 id="getting-started">Getting Started</h2>
+SPC Studio works in tandem with the latest version of <b>AddmusicK</b>, a tool very widely used to insert songs into SMW ROM hacks.
+In order for many core features of SPC Studio to work correctly, a copy of AddmusicK must be installed first.
+The latest version of AddmusicK is available on SMWCentral: <a href="https://www.smwcentral.net/?p=section&amp;a=details&amp;id=37906">download it here</a>, unzip its contents, and remember the location of the unzipped folder.
+
+When you first launch SPC Studio, you'll be greeted with a prompt to choose your AddmusicK folder, so pick the unzipped folder. If you're unsure: it's the folder that contains AddmusicK.exe directly inside it.
+
+
+<h2 id="common-workflows">Common Workflows</h2>
+Before we dive deep, let's go through a few basic ways SPC Studio can be used, so that you're familiar with some of the core capabilities.
+
+<h3><i>I want to compose a song for my ROM hack!</i></h3>
+Start by just clicking around in the large grid in the middle of the window (a.k.a. the <i>piano roll</i>).
+This will create notes using the selected instrument, which by default is SMW's piano.
+Click the play button at the bottom (or press Spacebar) to play the song.
+For all the ins and outs about how the piano roll works, how to use different instruments, and how to add all sorts of effects: this is covered in the rest of this document.
+
+Assuming you have AddmusicK and your ROM linked to SPC Studio already, click the <b>Song List</b> button at the top, then click <b>Add Current Song</b>. Enter a name for your song and save it. You'll then see the song at the bottom of the list, with a unique number before it.
+Click <b>Insert Songs Into ROM</b> to do just what it says.
+The simplest way to use the song in a level in your hack is to use the noteblock button in Lunar Magic, tick <i>Bypass the music header setting</i>, and select your song in the dropdown below that.
+
+<h3><i>I want to use songs from other SNES games in my ROM hack!</i></h3>
+SPC Studio can accurately transcribe .spc files (SNES music data files) to editable songs, ready to insert into a ROM.
+The great majority of all music from SNES games is hosted on sites like <a href="https://www.zophar.net/music/nintendo-snes-spc">Zophar's Domain</a> and <a href="https://www.snesmusic.org/v2/select.php?view=games">SNESmusic.org</a>.
+To directly transcribe and add an .spc file into your hack, open the <b>Song List</b> and use <b>Add From SPC...</b>, then <b>Insert Songs Into ROM</b> like before.
+
+.spc files can also be loaded and edited (as regular songs) in the main window through <b>File &gt; Transcribe From SPC...</b>
+To play the original .spc files without first transcribing them, click the <b>SPC Player</b> button above the piano roll to open its separate window, then <b>File &gt; Load SPC...</b>
+
+<h3><i>I want to use songs from SMWCentral in my ROM hack!</i></h3>
+Use the <b>Add From SMWCentral...</b> button in the <b>Song List</b>, search for the song by search term (or song number/url), select the right song and press <i>Add Song</i> to add it to the list. The rest should be familiar now.
+SMWCentral songs can also be loaded and edited in the main window through <b>File &gt; Import From SMWCentral...</b>
+In the SMWCentral search window, use the play button on a song's row to listen to the song before importing/adding it.
+
+Note that once a song has been transcribed from SPC or loaded from SMWCentral, it will be in the music folder of your AddmusicK install. You can always load it back in with <b>File &gt; Import MML...</b>
+
+<h3><i>I want to use instruments from other songs in my own song!</i></h3>
+Now that you know how to load songs from different sources into SPC Studio's main window, here's a brief example of how to identify and extract its instruments and samples:
+With the song loaded, check the <i>Instrument</i> tab in the side panel on the right. The top dropdown lists all the instruments used in the song, as well as the original SMW instruments below it, which may or may not be used in a song.
+Right-click an instrument in the list to audition it, and left-click to select it. Click the <span class="button-image"><svg><use href="#tray-up"/></svg></span> <b>Export Instrument</b> button just above it to save it to a .spcins file.
+Then start a new song with <i>Ctrl+N</i>, and click the <span class="button-image"><svg><use href="#tray-down"/></svg></span> <b>Import Instrument(s)</b> button on the instrument panel to import the instrument you just saved. Click in the piano roll and you'll now hear the notes being played with the imported instrument.
+
+<h3><i>I want to make custom instruments/samples myself!</i></h3>
+Since this involves knowledge on various features of SPC Studio, I would encourage reading through much of the document first. Check the <a href="#sample-editor"><b>Sample Editor</b></a> and <a href="#instrument-panel"><b>Instrument Panel</b></a> sections if you want to quickly check the options SPC Studio offers here.
+
+
+<h2 id="basic-concepts">Basic Concepts</h2>
+Let's go over a few basic concepts that are important to understand before fully using SPC Studio.
+
+If you went through the example workflows above, you may have noticed that the Song List lists the songs as .txt files.
+Songs meant for insertion into Super Mario World ROM hacks with AddmusicK are stored in .txt files that contain all the song data, often together with .brr files that contain the raw sample data used to build up the song's instruments.
+The song format of these .txt files is also known as <b>MML</b>.
+
+The song format used in SPC Studio is not MML. Songs in SPC Studio can be saved into and loaded from .spcproj <b>project files</b>, which contain all of the song's data, including the instruments and samples.
+SPC Studio can import MML, translate it to its own .spcproj data model for editing, then export it back out to MML, and insert the MML into your ROM by running AddmusicK.
+This means the song data in SPC Studio is still restricted by the limitations set by the MML format (and the SNES sound chip), but it can be presented and edited in a user-friendly interface without having to worry about all the technical quirks that come with writing MML manually.
+Knowing this will help to understand why certain features in SPC Studio are built the way they are.
+
+Composing a song means placing <b>notes</b> across <b>channels</b>.
+8 channels are available in total (for exportable songs), and each channel can play one note at a time.
+These are limitations set by SNES hardware, and SPC Studio simply mimics them to make songs compatible for insertion into ROMs.
+Additional channels can be added freely and saved in project files, but songs using more than 8 channels cannot be exported.
+Chords can be produced by simply placing notes of different tones in multiple channels, or by using advanced sampling techniques.
+
+The length of a note is measured in <b>ticks</b>, since a tick is the smallest length unit AddmusicK supports in MML. One tick equals 1/192 of a whole note.
+
+Each note uses a specific <b>instrument</b> and numerous other properties and effects can be defined per note, as well as per instrument (as default values for notes placed with that instrument), or across a channel or the whole song.
+These properties/effects can be tweaked in the <a href="#note-panel"><b>note panel</b></a>, <a href="#instrument-panel"><b>instrument panel</b></a>, and <a href="#lane-stack"><b>lane stack</b></a>. We'll get to the details on those later.
+
+Each instrument uses a specific <b>sample</b> (sound data), of which the properties can be edited in the <a href="#sample-editor"><b>Sample Editor</b></a>. New samples can be added to create new instruments.
+
+So what's up with the <i>SPC</i> part of SPC Studio? SPC refers to the <b>SPC700</b>, the sound processor of the SNES.
+However, <i>SPC</i> can also refer to .spc files, which contain snapshots of SNES audio memory that can be used to store song data from any SNES game.
+While MML files are compatible with AddmusicK specifically for insertion into Super Mario World hacks, other SNES games often use completely different sound drivers, and .spc files are the common way to store sound data dumps from any SNES game.
+SPC Studio can transcribe .spc files to its own .spcproj data model and vice-versa.
+
+<b>Useful to know</b>: pretty much any action in SPC Studio can be undone and redone by <b>Ctrl+Z</b> and <b>Ctrl+Y</b> (or <b>Ctrl+Shift+Z</b>) respectively.
+
+
+<h2 id="windows">Windows</h2>
+SPC Studio contains a number of separate windows that can be used for different purposes. The main ones are:
+- <b>Editor Window</b>: the main window, used for editing songs, notes, and instruments. This is where you'll spend most time. The editor window consists of:
+	- The <a href="#piano-roll"><b>piano roll</b></a>: the big grid in the middle, used to place and edit notes in different channels.
+	- The <a href="#transport-bar"><b>transport bar</b></a> at the bottom, used for playback controls.
+	- The <a href="#channel-buttons"><b>channel buttons</b></a> on the left, used for basic channel controls.
+	- The <a href="#side-panel"><b>side panel</b></a> on the right, used for a wide range of operations on instruments, notes, channels, and the song itself.
+	- The <a href="#lane-stack"><b>lane stack</b></a> below the piano roll (hidden by default), used for a variety of song-wide and channel-wide controls.
+	- Various <a href="#menus-top-buttons"><b>easy-access buttons and menus</b></a> at the top.
+- <a href="#song-list"><b>Song List</b></a>: used to manage all the songs in your ROM hack.
+- <a href="#instrument-picker"><b>Instrument Picker</b></a>: used to quickly find and preview saved instruments for easy insertion into a song.
+- <a href="#sample-editor"><b>Sample Editor</b></a>: used to create and edit samples.
+- <a href="#audio-editor"><b>Audio Editor</b></a>: used to extract chunks of audio from mp3/wav songs to create samples with.
+- <a href="#spc-player"><b>SPC Player</b></a>: used for playing and previewing .spc music.
+
+
+<h2 id="piano-roll">Piano Roll</h2>
+The piano roll is the centerpiece for composing songs. Use it to place new notes or select, drag, and resize existing ones.
+Time is on the horizontal axis, tone height on the vertical axis.
+
+The left side of the piano roll is occupied by the <b>piano keys</b>, which can be clicked to audition the note before actually placing it.
+
+<h3 id="note-controls">Note Controls</h3>
+- <b>Left-click</b> in an empty part of the piano roll to place a new note in the selected channel, using the instrument selected in the <a href="#instrument-panel"><b>instrument panel</b></a>. Notes can also be placed beyond the end of the piano roll, in which case the song and the piano roll will be lengthened.
+- <b>Left-click</b> on an existing note to select it. Its properties can then be viewed in the <a href="#note-panel"><b>note panel</b></a>.
+- <b>Left-drag</b> a note (or multiselected notes) to drag it across the piano roll.
+- <b>Right-click</b> a note to erase it. <b>Delete</b> and <b>Backspace</b> can also be used to erase any selected note, including multiselected notes together, whereas right-click only erases single notes.
+- <b>Left-drag the side of a note</b> or <b>Shift + left-drag</b> a note resizes that note. This also works to resize multiselected notes together. Note that with <i>Options > Resize Notes While Placing</i> ticked, a newly placed note gets resized by simply dragging it horizontally.
+- <b>Right-drag</b> from an empty part of the piano roll to create a multiselect box. Every note within this box will then be selected.
+- <b>Ctrl + left-click</b> can be used to toggle selection of individual notes on or off. This is a useful way to add or remove notes to/from a multiselection.
+- <b>Right-click</b> in an empty part of the piano roll, or <b>Escape</b> to deselect all notes.
+- <b>Alt + left-click</b> on a note in another channel selects it. Since notes in different channels can overlap each other in the piano roll, Alt + left-click cycles through these notes, so each one can be reached.
+- <b>Alt + right-click</b> a note in another channel to erase it. <b>Alt+Delete</b> and <b>Alt+Backspace</b> can also be used to erase any selected note(s).
+- <b>Ctrl+A</b> selects all notes of the current channel.
+- <b>Ctrl+Alt+A</b> selects all notes of the entire song. Expect performance issues when a very large number of notes are selected.
+- <b>Ctrl+X</b> cuts the selected note(s).
+- <b>Ctrl+C</b> copies the selected note(s).
+- <b>Ctrl+V</b> pastes a cut/copied note selection at the current playback position, with the same tone heights as the original selection.
+- <b>Ctrl+D</b> duplicates the selected note(s).
+- The <b>arrow keys</b> can also be used to move notes in the piano roll.
+
+Keep in mind that notes can be selected across multiple channels (also with Ctrl + left-click). When pasting a cut/copied selection across multiple channels, the pasted notes will always land in the original channels.
+
+<h3 id="scrolling-zooming">Scrolling/Zooming</h3>
+- <b>Scrollwheel-drag</b> anywhere in the piano roll pans the piano roll in the drag direction.
+- <b>Scrollwheel-scroll</b> to scroll vertically.
+- <b>Shift + scrollwheel</b> to scroll horizontally.
+- <b>Ctrl + scrollwheel</b> to zoom horizontally.
+- <b>Alt + scrollwheel</b> to zoom vertically.
+- <b>Ctrl + Alt + scrollwheel</b> to zoom both horizontally and vertically.
+- <b>Home/End</b> to move the view to the start/end of the song.
+
+<h3 id="ruler-grid">Ruler + Grid</h3>
+The top of the piano roll consists of a ruler which displays the bar numbers. <b>Bars</b> are a construct of SPC Studio in the sense that they do not necessarily reflect the song's rhythm. They can simply be helpful when composing a song.
+The bar sizes can be controlled in the <b>Signature</b> input fields above the ruler. Changing the signature does not affect the song itself, it's only a visual aid.
+
+The piano roll is displayed as a grid divided into cells. The width of these cells, a.k.a. the <i>snap size</i> can be controlled in the <b>Snap</b> dropdown above the ruler, down from 1 tick to a 'whole note' (192 ticks).
+The snap size is more than just a visual aid: it controls by which unit notes 'snap' to the grid when dragged or resized.
+The snap size can also be quickly cycled with <b>S+scrollwheel</b>.
+
+Use the small button to the left of the ruler to toggle its view between showing bar numbers and tick numbers.
+
+<h3 id="markers">Markers</h3>
+Three <b>markers</b> are drawn over the piano roll:
+- The <b>playback marker</b> (yellow line) displays the playback position. Click anywhere in the ruler to position it there.
+- The <b>loop marker</b> (green line) displays the start of the song's loop. This only has a purpose if the song loops.
+- The <b>end marker</b> (red line) marks the end of the song. Playback will stop when it reaches the end marker and the song does not loop. When the song does loop, playback will resume at the loop marker.
+
+All three markers can be dragged by their flag on the ruler. The loop marker always has to come before the end marker. Dragging the end marker beyond the piano roll's end lengthens the piano roll as well as the song itself.
+- <b>Shift + scrollwheel-click</b> positions the playback marker at the cursor.
+- <b>Ctrl + scrollwheel-click</b> positions the loop marker at the cursor.
+- <b>Alt + scrollwheel-click</b> positions the end marker at the cursor.
+- <b>Shift + left/right arrow key</b> positions the playback marker at the start/end of the current note selection.
+- <b>Ctrl + left/right arrow key</b> positions the loop marker at the start/end of the current note selection.
+- <b>Alt + left/right arrow key</b> positions the end marker at the start/end of the current note selection.
+- <b>Shift + Home/End</b> positions the playback marker at the start/end.
+- <b>Ctrl + Home/End</b> positions the loop marker at the start/end.
+- <b>Alt + Home/End</b> positions the end marker at the start/end.
+
+
+<h2 id="transport-bar">Transport Bar</h2>
+Below the piano roll are a number of controls used for playback of the song:
+- <b>Play/pause and stop buttons</b>: These speak for themselves. Pressing <b>Space</b> also starts or stops the song's playback, and <b>P</b> pauses/resumes playback. Pressing the stop button while the song is not playing will put the playback marker back at the start.
+- <b>Volume/pitch/tempo sliders</b>: These sliders on the left can be used to alter the volume, pitch, or tempo of the song's playback. Note that these are not properties of the song, they only affect how the song is played back in SPC Studio.
+- <b>Playback slider</b>: This slider on the right can be used to skip playback to a specific part in the song.
+
+
+<h2 id="channel-buttons">Channel Buttons</h2>
+To the left of the piano roll we have the <b>channel buttons</b>. Clicking one of them selects the respective channel, making its notes directly editable in the piano roll. Channels can also be selected with their corresponding <b>number keys</b> (1, 2, 3, ...), or cycled through with <b>C + scrollwheel</b>.
+Notice how notes of other channels are also still visible in the piano roll, but shown dimmed and narrower (this can be disabled with the <b>Show Notes In Other Channels</b> option in the <i>Options</i> menu).
+
+Each channel button has a <span class="button-image row"><svg><use href="#mute"/></svg></span> <b>mute</b> and a <span class="button-image row"><svg><use href="#solo"/></svg></span> <b>solo</b> button. The mute button mutes all notes in that channel, while the solo button does the opposite: all other (non-soloed) channels are muted.
+
+Below the 8 main channel buttons you'll find a + button to add an extra channel, up to 32 channels in total. Note that songs with more than 8 channels cannot be exported to MML, but they can be saved in the song project.
+Every channel below the 8 main ones can also be deleted with the <span class="button-image row"><svg><use href="#bin"/></svg></span> delete button on the channel button.
+
+
+<h2 id="side-panel">Side Panel</h2>
+The side panel contains four tabs/panels, used to edit properties of different elements in the song: <a href="#instrument-panel"><b>Instrument</b></a>, <a href="#note-panel"><b>Note</b></a>, <a href="#channel-panel"><b>Channel</b></a>, <a href="#song-panel"><b>Song</b></a>.
+The <b>Tab</b> key can be used to cycle between the <a href="#instrument-panel"><b>instrument panel</b></a> and the <a href="#note-panel"><b>note panel</b></a>, since those are the two panels you'll normally be using most.
+
+To the right of the tab buttons are two small buttons:
+- Use <span class="button-image"><svg><use href="#picture-in-picture-top-right-outline"/></svg></span> to pop out the selected panel into a separate window.
+- Use <span class="button-image"><svg><use href="#open-in-new"/></svg></span> to pop out all panels together into a separate window.
+Closing any of these popped out windows will dock them back into the side panel.
+
+The divider between the piano roll and the side panel can also be dragged to make the side panel wider.
+
+
+<h3 id="instrument-panel">Instrument Panel</h3>
+The instrument panel is used for changing a large number of properties and effects per-instrument.
+The way to view this is that these are default settings for the instrument: every new note placed with the instrument will take those properties, but they can be overridden per note (more about that in the <a href="#note-panel"><b>note panel</b></a>).
+
+Near the top you'll see two dropdowns: the instrument dropdown and the sample dropdown below it.
+
+The <b>instrument dropdown</b> is used to change the instrument to apply the properties for. Changing the instrument means selected notes and new notes placed in the piano roll will take that instrument automatically. Instruments can also be cycled with <b>I + scrollwheel</b>.
+When you start a new song, the only instruments you'll see in the list are all the ones used in original SMW songs.
+Instruments that are actually used in the song (= that have notes) show illuminated in the list.
+You can listen to the instrument's sound before picking it by right-clicking on it in the dropdown, or by pressing the <span class="button-image row"><svg><use href="#play"/></svg></span> button on each row.
+
+Custom instruments can of course be added, and they automatically come with songs that use them. So let's try out that last scenario first.
+If you've followed the <a href="#common-workflows"><b>Common Workflows</b></a>, you know how to load a song from external sources into SPC Studio. Make sure to choose a song with instruments that are not in SMW.
+You'll then see a list full of custom instruments, and if the song does not use original SMW instruments at all, by default they will not show in the list. Whether original SMW instruments show is determined by the <b>SMW Samples</b> checkbox in the <a href="#song-panel"><b>song panel</b></a>.
+If both custom and original SMW instruments are in the list, the custom ones always show on top.
+
+The <b>sample dropdown</b> below the instrument dropdown is used to select the instrument's sample. For original SMW instruments, this dropdown is disabled, since the samples they use are defined in the AddmusicK install.
+Like the instrument dropdown, the samples in the sample dropdown can be auditioned by right-clicking on them or by pressing the <span class="button-image row"><svg><use href="#play"/></svg></span> <b>play button</b> on each row.
+Custom samples will always show above original SMW samples, and whether original SMW samples show at all is again determined by the <b>SMW Samples</b> checkbox in the <a href="#song-panel"><b>song panel</b></a>.
+The bottom sample option is <i>Noise</i>, which in fact uses the SNES noise generator rather than being an actual sample. Noise has no tone or pitch, and can be useful to create a percussion instrument.
+
+Let's look at all the small buttons above and around the two dropdowns:
+
+<span class="button-image"><svg><use href="#plus"/></svg></span> <b>Create Instrument</b> (shortcut: <i>Alt+N</i>) creates a new instrument and adds it to the song. This basically initiates an instrument with default properties.
+<span class="button-image"><svg><use href="#tray-down"/></svg></span> <b>Import Instrument(s)</b> (shortcut: <i>Alt+O</i>) adds one or multiple chosen instruments to the song. Instruments in SPC Studio can be stored and loaded as .spcins files, which contain the full sample they use together with all the properties shown in the instrument panel.
+Legend goes that pro users of SPC Studio use the <a href="#instrument-picker"><b>Instrument Picker</b></a> instead of <i>Import Instrument(s)</i>.
+<span class="button-image"><svg><use href="#tray-up"/></svg></span> <b>Export Instrument</b> (shortcut: <i>Alt+E</i>) saves the current instrument as a .spcins file. I recommend saving these in SPC Studio's <i>Instruments</i> folder, so that they're accessible in the <a href="#instrument-picker"><b>Instrument Picker</b></a>.
+<span class="button-image"><svg><use href="#folder-upload"/></svg></span> <b>Export All Instruments</b> saves all of the song's custom instruments as .spcins files.
+<span class="button-image"><svg><use href="#content-copy"/></svg></span> <b>Duplicate Instrument</b> (shortcut: <i>Alt+D</i>) makes a copy of the current instrument and adds it to the song. This can be useful if you want to have two instruments that use the same properties, but one has a specific effect that the other doesn't.
+<span class="button-image"><svg><use href="#bin"/></svg></span> <b>Delete Instrument</b> (shortcut: <i>Alt+Delete</i>) removes the current instrument from the song. This only shows for custom instruments.
+
+When you change a property of an original SMW instrument (try it by moving the Detune slider, for example), this instrument will show with a * in the list, indicating that it has non-original properties. The instrument can then be changed back to the default properties with <span class="button-image"><svg><use href="#restore"/></svg></span> <b>Clear All Instrument Changes</b>.
+
+<span class="button-image"><svg><use href="#select-all"/></svg></span> <b>Select All Notes Of This Instrument</b> shows only if the current instrument is actually used in the song, and multiselects all notes using that instrument across all channels.
+<span class="button-image"><svg><use href="#play"/></svg></span> <b>Play Instrument</b> (shortcut: <i>Alt+Space</i>) auditions the current instrument in a loop. This can be useful if you want to tweak properties of the instrument and hear immediate feedback.
+
+<span class="button-image"><svg><use href="#pencil"/></svg></span> <b>Rename Instrument</b> (shortcut: <i>Alt+F2</i>) renames the current instrument. Note that this only has effect in the current song.
+<span class="button-image swatch"></span> <b>Change Instrument Color</b> changes the color of the instrument, that means the color of the notes in the piano roll using that instrument. By default, each instrument has a unique color.
+<span class="button-image"><svg><use href="#waveform"/></svg></span> <b>Open Sample In Sample Editor</b> opens the instrument's sample in the <a href="#sample-editor"><b>Sample Editor</b></a>.
+<span class="button-image"><svg><use href="#tray-down"/></svg></span> <b>Import Sample</b> adds a saved sample to the sample list and selects it for the current instrument. More about samples in the <a href="#sample-editor"><b>Sample Editor</b></a> section.
+
+Below all that we have a number of sliders and input fields:
+
+<b>Tuning</b> sets the base pitch the instrument plays the sample at. The slider controls the same value as the 3 input fields below it.
+Tuning is used to ensure that a note of the instrument really plays the tone it should play - a C4 should sound exactly like a C4 (with <i>Detune</i> kept at 0).
+SPC Studio autotunes instruments when they're added to a song, so in most cases you won't have to change the Tuning values at all. However, 'noisy' samples like percussion sounds tend to have little to no distinguishable pitch, so then the autotune fails and you may want to tweak the Tuning values yourself.
+If the slider feels too imprecise, the 3 input fields can be used to shift the pitch by full octaves, semitones (= 1/12 of an octave), or cents (= 1/100 of a semitone).
+The <b>Measure</b> button re-applies the autotuned value (as does right-clicking the slider or any of the input fields).
+The Tuning controls are hidden for original SMW instruments, since their tuning values are instead defined in AddmusicK's 'InstrumentData.asm'.
+
+<b>Detune</b> can be used to offset the pitch from the base pitch, upwards to one semitone. The values range from 0 to 255. Normally you'd want to keep this value at 0, but for example a value in the middle can be used to create quartertones.
+Technically you could just raise the Tuning by 50 cents to achieve the same effect, but Detune is the 'cleaner' way of doing this.
+
+<b>Gate</b> determines how long notes actually sound compared to their lengths in the piano roll, percentage-wise. The values range from 0 to 7. Usually you want to keep this setting at 7, meaning 100% of the note actually sounds. A value of 0 means the note's sound gets cut off after only 20% of its length.
+
+<b>Velocity</b>, <b>Amplify</b>, and <b>Volume</b> are 3 ways to set the loudness of the instrument. Why 3 instead of one? This is mostly to stay compatible with AddmusicK MML.
+In MML, Velocity is typically defined per note (for notes that are quieter than usual) while Volume is often defined per channel. For most instruments, I would leave both Volume and Velocity at their max values: 255 and 15 respectively.
+Amplify on the other hand can be used to make the instrument louder than its base volume - a value of 0 means no loudness is added, while its max value of 255 means... a bit of loudness is added.
+
+<b>Pan</b> sets the left-right panning value, along a rather narrow scale of -10 (far left) to 10 (far right).
+
+<b>Surround</b> inverts the sound wave either on the left or right side, or both. An inverted sound wave on its own has no audible effect, but when played together with other sounds it can have a range of interesting results.
+The most common way to use Surround is to invert one of the two sides by choosing either <i>Invert L</i> or <i>Invert R</i> - this results in a characteristic 'surround sound' effect. This is the closest you can get to creating a 'stereo' effect without using multiple channels.
+
+<b>Legato</b> makes the previous note and the current one 'flow into' each other, if these notes are adjacent and of the same instrument. What this really means is that the sample and envelope of the current note do not restart, so if you place two same-instrument notes next to each other at the same tone, it will sound like a single note. Notes with legato are displayed with rounded corners on the left.
+
+<b>Tenuto</b> makes a note sound for its full length. Normally a note (with a Gate value of 7) fades out its final two ticks to prevent clicking sounds between notes. With Tenuto, these final two ticks are not faded out. Tenuto is not very commonly used in songs.
+
+<b>Echo</b> determines whether the instrument uses echo. The actual echo properties are determined song-wide, in the <a href="#lane-stack"><b>Echo Volume and Echo Setup lanes</b></a>, or on the <a href="#song-panel"><b>song panel</b></a>.
+
+<b>Useful to know</b>: almost all sliders and input fields have a default value that can be re-applied by right-clicking on the slider or input field. All sliders and input fields can also be controlled with <b>Ctrl + scrollwheel</b> while hovering over them, and input fields can be controlled with the arrow keys (up + down). This logic goes for all windows/panels in SPC Studio.
+
+Next we have 7 foldable sections. Click on a section's banner to open it.
+The shared logic of these 7 sections is that they control properties that can be changed during a note, and so each property can have multiple rows in the section to reflect these different stages.
+
+Let's start with the section at the bottom, <b>Amplify</b>, since it's the simplest one to explain the multi-row feature with.
+The Amplify section is simply an extension of the Amplify control earlier on.
+Click the <span class="button-image"><svg><use href="#plus"/></svg></span> button to add a new row. Each row has a Length and an Amplify value. The first row corresponds to the Amplify slider/field higher up, so using that slider changes the value of the first row in the section, and vice-versa.
+If the first row's Length is set to (for example) 40, that means the corresponding Amplify value will last 40 ticks, or simply until the end of the note if the note is not longer than 40 ticks.
+The final row's Length is always set to 'end', meaning it runs for the remainder of any note that hasn't ended yet after the combined Lengths of the rows before.
+Each row can be removed with the <span class="button-image"><svg><use href="#bin"/></svg></span> button. Keep in mind that since an instrument always has at least one amplify value, the final remaining row cannot be removed.
+The section's banner has a <span class="button-image"><svg><use href="#restore"/></svg></span> revert button, which removes all rows except the first one.
+
+Keep in mind that this multi-row behavior, including the + button, the Length field, the <span class="button-image"><svg><use href="#bin"/></svg></span> delete buttons, and the <span class="button-image"><svg><use href="#restore"/></svg></span> revert button, is shared by all of the 7 sections.
+
+The <b>Envelope</b> section is the most complex one - it controls the envelope: the curve that represents how loud each part of a note plays. Whereas Velocity, Amplify, and (normally) Volume control the loudness of entire notes, Envelope controls the loudness changes within individual notes.
+The graph at the top displays this loudness curve, with a logarithmic time scale horizontally and loudness vertically. If you're new to envelopes, I recommend just playing around with the controls, seeing the graph change and hearing the effects on the instrument live, rather than trying to understand all the controls right away.
+The envelope can have one of two different shape types: ADSR or GAIN.
+
+<b>ADSR</b> expresses the loudness curve in different stages that can be controlled with sliders and input fields. Watch the graph change as you drag the sliders.
+- <b>Attack</b> is the fade-in stage, this is where the note goes up from 0 to peak loudness. Its speed can be controlled: 0 means the note takes longest to reach its peak loudness, and 15 means it starts at peak loudness immediately (no fade-in).
+- <b>Decay</b> is the stage where loudness drops from peak to the <i>Sustain</i> level. Its speed can be controlled: 0 means this drop takes longest, 7 means it takes shortest.
+- <b>Sustain</b> is not a stage, but rather the loudness level between the <i>Decay</i> and <i>Release</i> stages. Its loudness level can be controlled: 0 means a quiet (but not fully silent) level, 7 means peak loudness. With 7, the <i>Decay</i> stage is effectively nullified.
+- <b>Release</b> is the fade-out stage where loudness drops from the <i>Sustain</i> level back to 0. Its speed can be controlled: 0 means the loudness just stays flat at the <i>Sustain</i> level so the note doesn't fade out, 31 means the fade-out is almost instant.
+These 4 controls can also be handled in the graph, by dragging around the yellow nodes.
+
+Before I explain GAIN, try out the <span class="button-image"><svg><use href="#plus"/></svg></span> button below the sliders first. This adds another row to the envelope, so that you can change the envelope's shape in the middle of a note (in the middle of the earlier envelope). Don't go crazy with adding envelope rows for no reason - instruments using more than 1 envelope are not common at all.
+Again, the graph is your friend here: look at the extra vertical line that's now drawn - this is where the second envelope starts overriding the first one. For example, if it's positioned past the first envelope's <i>Attack</i> stage, the second envelope's <i>Attack</i> controls have no effect.
+Each row gets its own foldable sub-section, and its own Length field (measured in ticks) to control when each envelope row ends.
+The yellow nodes on the graph show only based on which envelope row is currently folded out.
+Note that for original SMW instruments, the base envelope is defined by AddmusicK, which makes it uneditable in the instrument panel. However, envelope rows can be added for these as well, and those can in fact be edited.
+
+Now about <b>GAIN</b>. With the GAIN option selected instead of ADSR, the envelope curve follows a single, fixed shape. Use the <b>Shape</b> dropdown to select one of 5 available shapes.
+For a good visual example of this in the graph, I would advise using ADSR in the first envelope row, with Length at 10, Attack at 12, Decay at 7, Sustain at 3, and Release at 0.
+Then add a second envelope row and set it to GAIN and try out the different GAIN shapes:
+- <b>Flat</b> simply holds a flat loudness throughout the envelope, controlled by the <b>Level</b> (0 to 127).
+- <b>Linear decrease</b> fades out the loudness linearly. <b>Rate</b> controls the fade-out speed. Note that for <i>Linear decrease</i> to have any effect, the envelope must already be at a non-zero level, so this setting should not be used in an instrument's first envelope row.
+- <b>Exponential decrease</b> fades out the loudness exponentially, and otherwise works the same as <i>Linear decrease</i>.
+- <b>Linear increase</b> fades in the loudness linearly, just the opposite of <i>Linear decrease</i>.
+- <b>Bent increase</b> is similar to <i>Linear increase</i>, except the increase goes in two steps.
+
+The <b>Volume</b> section controls the volume in rows, with the first row corresponding to the <b>Volume</b> slider/field above.
+On top of this, each row can express a <b>Fade</b> value - use this if you want the volume to gradually change from the value of <i>Volume</i> to the value of <i>Fade</i>. A hyphen (-) in the <i>Fade</i> field means the volume stays even (right-click the <i>Fade</i> field to reset it to this value).
+
+The <b>Pan</b> section controls the pan value in rows, with the first row corresponding to the <b>Pan</b> slider/field above.
+Like the <i>Volume</i> section, the Pan section can also express <b>Fade</b> per row, with the same logic: it gradually changes the pan value.
+On top of this, each row can express the <b>Surround</b> property. This is grouped together with Pan purely to stay compatible with AddmusicK.
+
+Pitch Bend, Vibrato, and Tremolo can be seen as 'special effects' rather than properties. This means they don't necessarily run across entire notes, and so opening their sections creates the respective effect.
+Each of these 3 sections have <b>Delay</b> fields on each row, which controls after how many ticks the effect starts.
+
+The <b>Pitch Bend</b> section is used to express pitch fades throughout a note. Use the <b>Offset</b> field to set the number of semitones to move the tone to, up or down.
+Pitch bends have a max length of 255 per row. Note that for individual notes, a pitch bend (maximally 1) can run past the end of the note, but this does not actually lengthen the note.
+Pitch bends are visible in the piano roll as 'sloped notes' with nodes at the ends, and pitch bends can also be controlled and created directly in the piano roll.
+To create a pitch bend node, <b>hold B</b> while hovering over a note, then <b>left-click</b> to place the node. Pitch bend notes always have a node at the start and end.
+Each node can then be dragged both horizontally and vertically. To remove a pitch bend node, simply <b>right-click</b> it.
+
+The <b>Vibrato</b> section is used to add a vibrato effect: pitch changes in a wave pattern.
+<b>Rate</b> sets the speed of the wave pattern.
+<b>Extent</b> sets the amplitude of the wave pattern. With a value of 241 to 255, this scale is much steeper than below 242.
+With <b>Fade</b> set to any value above 0, the vibrato's amplitude grows from 0 to the <i>Extent</i> value over the number of ticks specified by <i>Fade</i>, after which the amplitude stays flat.
+An odd quirk of using <i>Fade</i> is that its value cannot be higher than the <i>Extent</i> value - this is AddmusicK behavior which SPC Studio mimics for the sake of accuracy. Note also that there is no fade-out control for vibrato, <i>Fade</i> only handles fade-in.
+The vibrato's wave pattern is drawn on the note in the piano roll.
+
+The <b>Tremolo</b> section is used to add a tremolo effect: loudness changes in a wave pattern.
+Tremolo works similar to Vibrato, except there is no Fade option.
+<b>Rate</b> sets the speed of the wave pattern.
+<b>Amount</b> sets the amplitude of the wave pattern. Unlike Vibrato, Tremolo only dips down from the max loudness, so an <i>Amount</i> of 127 oscillates between max loudness and half loudness, while 254 oscillates between max loudness and near-silence. An <i>Amount</i> of 255 is a special case: this dips down the loudness to silence and never comes back up.
+The tremolo's wave pattern is drawn on the note in the piano roll.
+
+
+<h3 id="note-panel">Note Panel</h3>
+The note panel shows all the properties of the selected note (or multiselected notes). It has many of the same controls as on the instrument panel, simply because each property/effect can also be controlled per note instead of the note relying on the instrument.
+The note panel does not contain a sample dropdown or Tuning controls, since those truly belong to the instrument alone.
+It does have input fields for <b>Position</b> (in ticks), <b>Tone</b>, and <b>Length</b> (in ticks). These 3 can also be controlled by simply dragging the note around in the piano roll, and resizing it with <b>Shift + left-drag</b>.
+
+You'll notice that each of the controls the note panel shares with the instrument panel has an extra button on the note panel. This button is used to toggle the <b>control state</b> of that property/effect for the note.
+<span class="button-image lit"><svg><use href="#piano"/></svg></span> <b>instrument-controlled</b> means the note takes the instrument's value. This is the default control state.
+<span class="button-image lit"><svg><use href="#music-note"/></svg></span> <b>note-controlled</b> means the note deviates from the instrument's default and has its own value instead.
+Some controls have a third option: <span class="button-image lit"><svg><use href="#minus"/></svg></span> <b>lane-controlled</b> - this means the value is controlled by a channel-wide property. More about that under <a href="#lane-stack"><b>Lane Stack</b></a>.
+Any property/effect that is not note-controlled will be greyed out in the note panel. However, you can still directly edit these controls, after which the property/effect automatically becomes note-controlled.
+The control states of the Volume, Pan, and Amplify slider controls are shared with their respective foldable sections (toggling one toggles the other). This also explains why Surround has no control state button of its own: it has to be grouped together with Pan for the same reason that these are grouped together in the foldable Pan section.
+
+With multiselected notes, you may see some of the values shown in the note panel being shared by all notes, while others are contrasting.
+Input fields that have contrasting values among the selected notes will be displayed as empty input fields.
+Sliders will show with a wide handle covering the range of values among the selected notes.
+Control state buttons will show empty if they have contrasting states among the selected notes.
+Contrasting values inside the foldable sections will simply be shown with a <b>(mixed)</b> label on the section banner, and the section can then not be opened. The <i>Revert</i> and control state buttons however remain available.
+
+In all cases outside of the foldable sections, multiselected values can be adjusted for all notes together.
+Inputting a value in an input field or dragging a slider will set the same value for all selected notes. Toggling the control state button will set the same control state for all selected notes.
+You can also use <b>Ctrl + scrollwheel</b> (or arrow keys in a selected input field) to shift the values of each of the notes, even if the values are contrasting. Try this out by placing a few notes next to each other in the piano roll, then <i>Ctrl + scrollwheel</i> while hovering over the <i>Position</i> field - all notes will be shifted sideways.
+
+The note panel also has a <span class="button-image"><svg><use href="#play"/></svg></span> <b>play button</b> at the top to audition only the selected note(s). For multiselected notes, this will play the entire stretch of the notes, indicated by the selection box in the piano roll.
+<b>Holding Shift</b> and clicking the <span class="button-image"><svg><use href="#play"/></svg></span> play button loops the note selection.
+Shortcuts for note audition are <b>Ctrl+Space</b> and <b>Ctrl+Shift+Space</b> respectively.
+
+Use the <b>Multiselect</b> button next to the play button to open the <a href="#select-multiple-notes"><b>Select Multiple Notes</b></a> window.
+
+
+<h3 id="channel-panel">Channel Panel</h3>
+The channel panel is the simplest of the 4 panels, and contains the following controls:
+- <b>Channel selection</b> dropdown
+- <span class="button-image swatch"></span> <b>Change Channel Color</b> - this only affects the colors of the channel buttons on the left.
+- 4 rows that can be used to set initial values of channel-wide properties. These values can be changed at any point in the song using their corresponding lanes in the <a href="#lane-stack"><b>lane stack</b></a> (or set per-note or per-instrument), but the controls on the channel panel are especially useful if the values don't change during the song.
+	- <b>Base Volume</b> sets the channel's initial volume (corresponding to the first region in the <i>Channel Volume</i> lane).
+	- <b>Base Pan</b> sets the channel's initial pan value (corresponding to the first region in the <i>Pan</i> lane).
+	- <b>Base Surround</b> sets the channel's initial surround setting (corresponding to the first region's <i>Surround</i> setting in the <i>Pan</i> lane).
+	- <b>Base Echo</b> sets the channel's initial echo state (corresponding to the first region in the <i>Channel Echo</i> lane). Echo can be either on or off per channel. Use the echo controls on the <a href="#song-panel"><b>song panel</b></a> or the <i>Echo Volume</i> and <i>Echo Setup</i> lanes to control the actual echo settings.
+
+
+<h3 id="song-panel">Song Panel</h3>
+The song panel contains controls and information about the entire song.
+
+Use the fields in the <b>Metadata</b> section to describe the song's <b>title</b>, <b>author</b>, <b>game</b>, and whatever you want as a <b>comment</b>. This information will be inside the exported MML (in the #spc block), but otherwise does not affect the song at all.
+If you're porting an existing song, for example from another game, it's considered good practice to credit the original author before sending it out, especially if you intend to submit your song to SMWCentral.
+The <b>Comment</b> field is commonly used for ported songs to mention your own name if you're not the original author of the song.
+The <b>Title</b> field also affects SPC Studio's title bar.
+
+The next section contains a number of controls to set initial values of song-wide properties. Some of these values can be changed at any point in the song using their corresponding lanes in the <a href="#lane-stack"><b>lane stack</b></a>, but the controls on the song panel are especially useful if the values don't change during the song.
+- <b>Base Volume</b> sets the song's initial volume, from 0 to 255 (corresponding to the first region in the <a href="#lane-stack"><b>Song Volume lane</b></a>). The song's volume is calculated on top of each of the channel's volumes (they don't replace each other).
+- <b>Base Tempo</b> sets the song's initial tempo, from 1 to 254 (corresponding to the first region in the <a href="#lane-stack"><b>Tempo lane</b></a>).
+- <b>Base Light Tenuto</b> sets the song's light tenuto setting: on or off (corresponding to the first cell in the  <a href="#lane-stack"><b>Light Tenuto lane</b></a>). Light Tenuto is a relatively uncommon setting - it makes each note sound 1 tick longer than it does otherwise, so it's halfway in between Tenuto and a note without either. SPC Studio supports this as a song-wide property to stay compatible with AddmusicK.
+- <b>Loop Song</b> controls whether the song loops at all. If unticked, the song simply ends with silence (think of SMW's end-of-level jingle) and the piano roll's loop marker has no effect.
+- <b>Tempo Immunity</b> controls whether the song starts playing faster when the 100 in-game 'seconds' mark is reached in an SMW level. This only has an audible effect when running the game, and in many hacks the effect is nullified by patches.
+
+The foldable <b>Base Echo</b> section controls the song's initial echo values. Echo can be turned on or off per <a href="#instrument-panel"><b>instrument</b></a>/<a href="#note-panel"><b>note</b></a>/<a href="#channel-panel"><b>channel</b></a>, but the actual echo properties can only be set song-wide.
+Echo essentially makes a copy of the note's sound and plays that copy a specified number of times at specified intervals.
+- <b>Volume Left</b> and <b>Volume Right</b> set the volume at which to play the first echoed copy. 0 means silence (no echo), 127 means the volume is almost equal to the original. A negative value means the echo's sound wave is inverted, just like with Surround.
+- <b>Delay</b> sets the interval length between the echoed copies, ranging from 0 to 15. Each unit adds 16 ms to the interval as well as 2 KB to ARAM, so use it with caution!
+- <b>Feedback</b> sets the volume 'fade-out' of each echo copy after the first one. 0 means the volume immediately drops to 0, so you'll only ever hear one echo copy. 127 means there's barely any fade-out, so each echo copy will sound almost as loud as the previous one. A negative value means each echo copy's sound wave is inverted compared to the previous copy.
+- <b>FIR</b> ('finite impulse response') functions like a frequency filter/booster for the echo copies. It can be controlled with 8 input fields. For now I'm not going into detail about how exactly this functions, so consider that a to-do for the manual. If you're not sure what you're doing with the FIR controls, I recommend leaving these at their default values.
+
+The next section contains song-wide controls about samples.
+- <b>Sample Path</b> sets the name of the folder the song's custom samples are located in, or will be placed in when exporting the song as MML. This is only relevant when importing/exporting MML - when saving/loading song project files, custom samples are encoded inside the .spcproj instead. The Sample Path setting corresponds to the <i>#path</i> block in the MML file, and points to a folder inside AddmusicK's <i>samples</i> folder.
+- <b>Sample Group</b> controls which group of original SMW samples is loaded with the song. This corresponds to the blocks defined in <i>Addmusic_sample groups.txt</i> in the AddmusicK folder.
+	The default sample group for new songs is <i>#default</i>, which consists of the original, unedited SMW samples.
+	A good alternative for ARAM optimization is <i>#optimized</i>, a set of shortened samples AddmusicK provides that cuts the size of the sample group in half (12.7 kB vs the 25.3 kB of <i>#default</i>) but degrades the quality of the original SMW samples. <i>#optimized</i> is recommended for songs that use a lot of custom samples, and it's the default option for songs transcribed from SPC.
+	Be aware that the sample group contains not only the original SMW samples that can be used for instruments in the song, but also samples used in sound effects. If you set the sample group to <i>none</i> (bottom option), this means that no sound effects will be audible in-game (except for the ones using the noise generator).
+	The <i>#optimized</i> and <i>#default</i> groups come with the AddmusicK install, but songs may also use custom-defined sample groups.
+- <b>SMW Samples</b> controls whether original SMW samples and instruments show up in instrument/sample dropdowns (in the <a href="#instrument-panel"><b>instrument</b></a>/<a href="#note-panel"><b>note panel</b></a> and in the <a href="#instrument-panel"><b>Sample editor</b></a>). Once an instrument using an original SMW sample has any notes in the song, this option cannot be unticked. New songs have <i>SMW Samples</i> ticked by default, but when loading/importing a song that doesn't use original SMW samples, it will be off by default.
+
+Last but not least: the <b>ARAM Usage</b> section.
+If your goal is to make a song for an SMW hack, it's important that the song stays small enough to fit in ARAM (audio RAM). The SNES's total ARAM size is 64 KB.
+The figures in the ARAM Usage section help to estimate where you have space left and what you may need to cut down on. The numbers are displayed in bytes. See the number behind <i>Free</i>: when this number is negative, the song exceeds the ARAM limit and then AddmusicK will refuse inserting the song into your ROM.
+One figure left out here is the sound chip's memory, since it's a constant value of exactly 1 KB.
+- <b>AddmusicK</b> = the AddmusicK driver. This is normally a constant, unless you edit AddmusicK's source code yourself.
+- <b>Sound Effects</b> = the sound effect data. Sound effects are indexed in <i>Addmusic_sound effects.txt</i> in the AddmusicK folder, and defined in the <i>1DF9</i> and <i>1DFC</i> folders.
+- <b>Global Songs</b> = the globally loaded songs. See the <i>Global</i> tab in the <a href="#song-list"><b>Song List</b></a> window.
+- <b>Song Data</b> = the data of the current song, as it's stored in the MML after exporting. The number between brackets shows the real song size and is updated constantly as you place notes and apply properties. The number before that shows the actual size of the song data in ARAM - this figure is rounded up to the next 256 bytes in the total ARAM memory. Keep in mind the song data figure is recalculated with every action in SPC Studio that affects its number, and this calculation includes all the MML optimization routines ticked in the <a href="#mml-export-options"><b>MML Export Options</b></a> window (which is why it's a bit laggy).
+- <b>Sample Table</b> = the size of the table that points to the samples used in the song. That means 4 bytes per sample, with the 20 original SMW samples always indexed.
+- <b>Sample Group</b> = the total size of all original SMW samples used in the song, defined by the selection of the Sample Group dropdown above.
+- <b>Samples</b> = the total size of all custom samples used in the song. This is usually where the biggest ARAM optimization potential lies - use the <a href="#sample-editor"><b>Sample Editor</b></a> for tweaking samples if this number becomes too high. The number in brackets shows the number of samples used.
+- <b>Echo</b> = the memory echo uses to hold the delayed sound. This is entirely determined by the largest value used in the song for the <i>Delay</i> property of the Echo Setup lane or Base Echo section in the song panel. For each delay number added, a whoppin' 2 KB of ARAM is used up. In other words: use echo sparingly!
+- <b>Free</b> = all the ARAM space left after subtracting the figures above.
+
+The <span class="button-image"><svg><use href="#refresh"/></svg></span> button can be used to recalculate the entire ARAM usage through AddmusicK.
+
+
+<h2 id="lane-stack">Lane Stack</h2>
+Some of the song-wide and channel-wide properties can be controlled alongside the grid of the piano roll - this is what the lane stack is for. Each property gets its own lane.
+Lanes are a way to control properties based on their position in the song, rather than per instrument or per note. This can be useful for, for example, volume or pan values that you want to apply over a part of the song with multiple instruments playing.
+
+The lane stack is hidden by default, but lanes can be made visible below the piano roll by clicking them in the menu that pops up from the big <span class="button-image"><svg><use href="#playlist-plus"/></svg></span> <b>Show Lanes</b> button in the bottom-left corner.
+The lanes shown above the divider in the menu are song-wide controls, meaning the values of these properties can be changed at any time during the song, but not per channel/instrument/note.
+The lanes below the divider are channel-wide controls, meaning they can be changed at any time per channel.
+
+After adding at least one lane, the divider between the piano roll and the lane stack can be dragged to make the lane stack taller.
+Lanes can always be hidden again by pressing the <span class="button-image row"><svg><use href="#minus"/></svg></span> button on the left side of the lane.
+Lanes can also be re-ordered in the stack by dragging their labels on the left up or down.
+To zoom in (or out) on a specific lane, use <b>Alt + scrollwheel</b>.
+
+Let's check the lanes one-by-one to explain how they work.
+
+- <b>Song Volume</b>: this sets the song's global volume. Notice the yellow region stretched across the song's width, with the song volume value drawn in the middle of it - this simply means the value is in place throughout the entire song's length.
+	<b>Left-click</b> anywhere in the region to pop up a control panel to set its volume.
+	<b>Right-click</b> anywhere in the region to insert a <b>divider</b>: this splits up a region in two. Now the volume values can be controlled for each region separately.
+	If we go back to the <a href="#song-panel"><b>song panel</b></a> and adjust the <i>Base Volume</i> value, you'll see that it controls only the first region's value.
+	A divider can be <b>left-dragged</b> across the lane, and <b>right-clicking</b> it removes it - the region before the divider will then take over the region after it.
+	You may have noticed the <span class="button-image"><svg><use href="#trending-up"/></svg></span> <b>Apply Fade</b> button on the region control panel - this turns the region into a fade, with the volume running from the <a href="#song-panel"><b>song panel</b></a> value to the <b>Fade To</b> value. Click the <span class="button-image"><svg><use href="#trending-neutral"/></svg></span> <b>Remove Fade</b> button to make the region flat again.
+
+- <b>Tempo</b>: this one works very similarly to the Song Volume lane. It also has a corresponding control for the initial value in the <a href="#song-panel"><b>song panel</b></a> (<i>Base Tempo</i>), and you can also create tempo fades.
+
+- <b>Light Tenuto</b>: this is a second type of lane: one that can contain <b>cells</b> rather than regions. <b>Cell lanes</b> are used for simple on/off controls.
+	A cell can be placed, selected, and dragged just like notes in the piano roll. Cells can also be removed with a <b>right-click</b>, and resized with <b>Shift + left-drag</b>.
+	The <i>Base Light Tenuto</i> control in the <a href="#song-panel"><b>song panel</b></a> corresponds to the initial value of the Light Tenuto lane, that means whether or not a cell is placed at the start.
+
+- The echo controls are split up into two lanes: Echo Volume and Echo Setup. This way, the echo volume values can be controlled separately from the other echo settings. The initial values of these two lanes can also be controlled in the <i>Base Echo</i> section in the <a href="#song-panel"><b>song panel</b></a>.
+	- <b>Echo Volume</b> is a region lane, just like Song Volume, except it expresses the Left and Right echo volumes together in the same lane, with both values drawing on top of each other in each region. Echo Volume can also express a fade for both Left and Right together, with the echo volume running from the <b>Left/Right</b> values to the <b>Fade To Left/Right</b> values respectively.
+	- <b>Echo Setup</b> expresses <b>Delay</b>, <b>Feedback</b>, and the <b>FIR</b> table in one. It is a cell lane, but placing/selecting a cell pops up a control panel where each of these properties can be controlled just like in the song panel.
+
+- <b>Channel Volume</b>: this lane works just like the Song Volume lane: a region lane with a fade option. Its initial value corresponds to the <i>Base Volume</i> control in the <a href="#channel-panel"><b>channel panel</b></a>.
+	The complex part about Channel Volume and the other per-channel lanes (Pan and Channel Echo) is that these properties can also be expressed in the <a href="#instrument-panel"><b>instrument panel</b></a> and <a href="#note-panel"><b>note panel</b></a>. This is where the control state buttons in the note panel come in again.
+	If a note's <i>Volume</i> is instrument-controlled or note-controlled, the Channel Volume lane's value will have no effect on that note. This will show as a grey section inside the lane, directly below this note.
+	To ensure notes follow the lane's value, make them lane-controlled by toggling the note panel's <i>Volume</i> control state to <span class="button-image lit"><svg><use href="#minus"/></svg></span>.
+
+- <b>Pan</b>: this works similarly to Channel Volume - it's a region lane with a fade option, and the <a href="#note-panel"><b>note panel</b></a> also has a lane-controlled state for it. Surround can also be controlled in the pan lane's control panel.
+	The initial values correspond to the <i>Base Pan</i> and <i>Base Surround</i> controls in the <a href="#channel-panel"><b>channel panel</b></a>.
+
+- <b>Channel Echo</b>: since channel echo is an on/off state, this is a cell lane. The <a href="#note-panel"><b>note panel's</b></a> <i>Echo</i> controls have a lane-controlled state for it.
+	Note how when the note's control state is instrument-controlled or note-controlled, it shows as a grey cell with echo on, or diagonal lines with echo off.
+	The initial channel echo value corresponds to the <i>Base Echo</i> control in the <a href="#channel-panel"><b>channel panel</b></a>.
+
+
+<h2 id="menus-top-buttons">Menus & Top Buttons</h2>
+The main window has a menu bar with options that are mostly also accessible by other means, but the ones that are not are worth mentioning: particularly the <i>Options</i> menu and features such as <i>Transcribe From SPC...</i>.
+
+<b>File</b>:
+- <b>New Song</b> (shortcut: <i>Ctrl+N</i>) starts a new song from scratch, closing whichever song is currently opened in the main window.
+- <b>Open Song...</b> (shortcut: <i>Ctrl+O</i>) loads an existing song from an .spcproj file.
+- <b>Save Song</b> (shortcut: <i>Ctrl+S</i>) saves the current song to its .spcproj file (if one exists already).
+- <b>Save Song As...</b> (shortcut: <i>Ctrl+Shift+S</i>) saves the current song to a new .spcproj file.
+- <b>Compile Song To Zip...</b> stores the current song's MML in a zip, together with its custom samples and a generated .spc file, in the structure accepted for SMWCentral music submissions.
+- <b>Import MML...</b> (shortcut: <i>Ctrl+I</i>) imports a song from MML (.txt file) or zip.
+- <b>Import MIDI...</b> imports a song from a MIDI file.
+- <b>Import From SMWCentral...</b> imports a song (MML) from SMWCentral, selected from a list based on a search term or the song page's url or id number on the site.
+- <b>Export To MML</b> (shortcut: <i>Ctrl+E</i>) exports the current song to its corresponding MML .txt file (if one exists already), and exports the song's custom samples to AddmusicK's <i>samples</i> folder. The MML output is automatically optimized for ARAM usage and readability, based on a number of settings in <i>Options > <a href="#mml-export-options"><b>MML Export Options</b></a></i>.
+- <b>Export To MML As...</b> (shortcut: <i>Ctrl+Shift+E</i>) does the same as above, except it creates a new MML .txt file.
+- <b>Export To SPC...</b> exports the current song to an SPC file.
+- <b>Export To MP3...</b> exports the current song to an MP3 file.
+- <b>Export To WAV...</b> exports the current song to a WAV file.
+- <b>Transcribe From SPC...</b> transcribes a song from an SPC file and imports it into the main window.
+- <b>Recent Files</b> lists the most recently opened files, including .spcproj, MML, SPC, and MIDI files.
+- <b>Exit</b> (shortcut: <i>Alt+F4</i>) closes SPC Studio.
+
+<b>Edit</b>:
+- <b>Undo</b> (shortcut: <i>Ctrl+Z</i>) undoes the latest manual action in the main window. This can be anything from placing a note, dragging a slider in the <a href="#instrument-panel"><b>instrument panel</b></a>, muting a channel, etc.
+- <b>Redo</b> (shortcut: <i>Ctrl+Y</i>) re-applies the latest undone action.
+- <b>Cut Note</b> (shortcut: <i>Ctrl+X</i>) cuts the current note selection, or cell selection in a cell lane.
+- <b>Copy Note</b> (shortcut: <i>Ctrl+C</i>) copies the current note/cell selection.
+- <b>Paste Note</b> (shortcut: <i>Ctrl+V</i>) pastes the current note/cell selection at the playback marker.
+- <b>Duplicate Note</b> (shortcut: <i>Ctrl+D</i>) duplicates the current note/cell selection.
+- <b>Delete Note</b> (shortcut: <i>Delete</i>) deletes the current note/cell selection.
+
+<b>Songs</b>:
+- <b>Open Song List</b> opens the <a href="#song-list"><b>Song List</b></a> window.
+- <b>Open SPC Player</b> opens the <a href="#spc-player"><b>SPC Player</b></a> window.
+
+<b>Channels</b>:
+- <b>Add Extra Channel</b> adds an extra channel to the current song - same as pressing the large + button below the channel buttons.
+
+<b>Instruments</b>:
+- <b>Open Instrument Picker</b> opens the <a href="#instrument-picker"><b>Instrument Picker</b></a> window.
+- <b>Create Instrument</b> (shortcut: <i>Alt+N</i>) creates a new instrument - same as the <span class="button-image"><svg><use href="#plus"/></svg></span> button on the <a href="#instrument-panel"><b>instrument panel</b></a>.
+- <b>Import Instrument(s)...</b> (shortcut: <i>Alt+O</i>) imports one or more instruments to the current song from .spcins files - same as the <span class="button-image"><svg><use href="#tray-down"/></svg></span> button on the <a href="#instrument-panel"><b>instrument panel</b></a>.
+- <b>Export [instrument]...</b> exports the currently selected instrument (in the instrument panel) to an .spcins file - same as the <span class="button-image"><svg><use href="#tray-up"/></svg></span> button on the <a href="#instrument-panel"><b>instrument panel</b></a>.
+- <b>Export All Instruments...</b> exports all of the current song's custom instruments to .spcins files in a specified folder - same as the <span class="button-image"><svg><use href="#folder-upload"/></svg></span> button on the <a href="#instrument-panel"><b>instrument panel</b></a>.
+- <b>Duplicate [instrument]</b> (shortcut: <i>Alt+D</i>) makes a copy of the currently selected instrument (in the instrument panel) and adds it to the current song - same as the <span class="button-image"><svg><use href="#content-copy"/></svg></span> button on the <a href="#instrument-panel"><b>instrument panel</b></a>.
+- <b>Delete [instrument]</b> removes the currently selected instrument (in the instrument panel) from the current song - same as the <span class="button-image"><svg><use href="#bin"/></svg></span> button on the <a href="#instrument-panel"><b>instrument panel</b></a>.
+- <b>Extract Instruments From MML...</b> extracts all instruments from an MML .txt file, and saves them in a folder.
+- <b>Extract Instruments From SMWCentral Song...</b> extracts all instruments from an MML from SMWCentral, and saves them in a folder.
+- <b>Extract Instruments From SPC...</b> extracts all instruments from an SPC file, and saves them in a folder.
+- <b>Add Instruments From MML To Current Song...</b> extracts all instruments from an MML .txt file, and adds them to the current song.
+- <b>Add Instruments From SMWCentral Song To Current Song...</b> extracts all instruments from an MML from SMWCentral, and adds them to the current song.
+- <b>Add Instruments From SPC To Current Song...</b> extracts all instruments from an SPC file, and adds them to the current song.
+
+<b>Samples</b>:
+- <b>Open Sample Editor</b> opens the <a href="#sample-editor"><b>Sample Editor</b></a> window.
+- <b>Open Audio Editor</b> opens the <a href="#audio-editor"><b>Audio Editor</b></a> window.
+- <b>Import Sample(s)...</b> imports one or more samples to the current song from .brr, .wav, .mp3, or .flac files.
+- <b>Export All Samples...</b> exports all of the current song's custom samples to .brr files in a specified folder.
+- <b>Extract Samples From MML...</b> extracts all samples from an MML .txt file, and saves them in a folder.
+- <b>Extract Samples From SMWCentral Song...</b> extracts all samples from an MML from SMWCentral, and saves them in a folder.
+- <b>Extract Samples From SPC...</b> extracts all samples from an SPC file, and saves them in a folder.
+- <b>Add Samples From MML To Current Song...</b> extracts all samples from an MML .txt file, and adds them to the current song.
+- <b>Add Samples From SMWCentral Song To Current Song...</b> extracts all samples from an MML from SMWCentral, and adds them to the current song.
+- <b>Add Samples From SPC To Current Song...</b> extracts all samples from an SPC file, and adds them to the current song.
+
+<b>Notes</b>:
+- <b>Select Multiple Notes...</b> opens the <a href="#select-multiple-notes"><b>Select Multiple Notes</b></a> window.
+
+<b>Options</b>:
+- <b>Follow Playback</b> makes it so that the piano roll automatically pans to ensure the playback marker is always in view while playing the song. This also has the same effect in the <a href="#spc-player"><b>SPC Player</b></a> and <a href="#audio-editor"><b>Audio Editor</b></a>.
+- <b>Audition Notes</b> makes it so that a note automatically plays when placing or selecting it in the piano roll.
+- <b>Resize Notes While Placing</b> makes it so dragging a newly placed note resizes it (like Shift+drag) rather than moving it. This is purely a workflow preference option.
+- <b>Show Notes In Other Channels</b> makes it so notes of non-selected channels are always visible in the piano roll, as dimmer and narrower lines.
+- <b>Show All Tones On Piano Keys</b> displays tone labels on each of the piano keys, instead of only on the C keys.
+- <b>Open Note Panel With Selection</b> makes it so the note panel is automatically opened when placing or selecting a note.
+- <b>MML Export Options...</b> opens the <a href="#mml-export-options"><b>MML Export Options</b></a> window.
+- <b>Preferences...</b> opens the <a href="#preferences"><b>Preferences</b></a> window.
+
+<b>Help</b>:
+- <b>Manual...</b> opens the manual you're currently reading.
+- <b>Check For Updates...</b> checks to see whether an update of SPC Studio is available. If you're not using the latest version, SPC Studio will automatically warn you upon launch.
+- <b>About SPC Studio...</b> holds a credits file.
+
+Below the menu bar you'll find a number of easy-access buttons, all of which are also available in the menus.
+
+
+<h2 id="select-multiple-notes">Select Multiple Notes</h2>
+The Select Multiple Notes window can be used to multiselect notes based on the following filter options:
+- <b>Channels</b> (all on by default)
+- <b>Instruments</b> (all off by default)
+- <b>Range options</b>: Position, Tone, and Length
+- <b>On/off options</b>: Legato, Tenuto, Echo, Pitch Bend, Vibrato, Tremolo
+
+
+<h2 id="mml-export-options">MML Export Options</h2>
+The MML Export Options window holds a number of settings that control the syntax of the generated MML when using <i>Export To MML</i>.
+When exporting to MML, the .txt file is automatically formatted and optimized for ARAM usage and readability, however many of these formatting options can be turned off. I would recommend leaving these settings at their default values unless you have a special reason to change them.
+
+(to do: explain optimization options)
+
+<b>Trim one-shot samples</b> is the only optimization routine that's not ticked by default.
+
+Below the divider we have a few options purely meant to make the MML more readable:
+- <b>Line Length Limit</b> sets the max number of characters per line.
+- <b>Break Lines By Bars</b> determines whether new bars (number shown in the piano roll's ruler) start on new lines in the MML. - means this setting is off, a number means a new line is started after that many bars.
+
+
+<h2 id="preferences">Preferences</h2>
+The Preferences window contains a number of settings not present in the main menu:
+- <b>AddmusicK Folder</b> sets the folder of the AddmusicK install to work with. A lot of core features of SPC Studio don't work well without AddmusicK, so it's highly recommended to always link AddmusicK.
+- <b>Output Device</b> sets the audio output device used to play sound in SPC Studio.
+- <b>Drag Scroll Speed</b> sets the scroll speed of the piano roll, the <a href="#sample-editor"><b>Sample Editor's</b></a> waveform, and the <a href="#spc-player"><b>SPC Player's</b></a> graph when dragging a note or selection past a horizontal edge.
+- <b>Zoom Speed</b> sets the zoom speed of the piano roll, the <a href="#sample-editor"><b>Sample Editor's</b></a> waveform, and the <a href="#spc-player"><b>SPC Player's</b></a> graph.
+- <b>Open MML After Export</b> makes it so that after exporting a song to MML, the generated MML .txt file is automatically opened in a text editor.
+- <b>Check For Updates At Launch</b> sets whether SPC Studio automatically checks for version updates upon launch.
+
+
+<h2 id="song-list">Song List</h2>
+The Song List window displays a table containing all the songs to be inserted into your ROM hack.
+This table is a copy of <i>Addmusic_list.txt</i> in the AddmusicK folder.
+Each song is listed with a unique hex number: this is the song's id, as it's also shown in Lunar Magic's <i>Change Music & Time Limit Settings</i> dialog.
+
+A song can be listed either as a local or global song, and the list separates these between two tabs. Almost always you'll want to insert songs in the Local tab.
+<b>Global songs</b> are always present in ARAM - for example, SMW's p-switch or starman music that is available in every level. If you change or delete any of the global songs, you'll see the <i>Global Songs</i> byte count change under ARAM USAGE in the song panel.
+<b>Local songs</b> on the other hand need to be loaded into ARAM separately, and one at a time. This typically happens when loading a level or overworld in SMW.
+Note how in the song list, global songs have the lowest id numbers and local songs always come after them. The original SMW has 9 global songs, but this number is variable, as long as there are slots available (not already taken by local songs).
+Local songs can be freely added, up till id number FE (254).
+
+To add a song to the bottom of the list, use one of these 4 buttons at the top:
+- <span class="button-image"><svg><use href="#tray-down"/></svg></span> <b>Add Song(s)</b> (shortcut: <i>Ctrl+O</i>) adds a song from MML or zip.
+- <b>Add Current Song</b> exports the song currently loaded in the main window to MML and adds it to the list.
+- <b>Add From SMWCentral...</b> downloads a song from SMWCentral and adds it to the list.
+- <b>Add From SPC...</b> transcribes an .spc song to MML and adds it to the list.
+
+<span class="button-image"><svg><use href="#content-save"/></svg></span> <b>Save Song List</b> (shortcut: <i>Ctrl+S</i>) saves the changes made to the song list (to <i>Addmusic_list.txt</i>).
+Before inserting songs into your ROM, link the ROM to SPC Studio by using the <b>Browse...</b> button and selecting your .smc file.
+<b>Insert Songs Into ROM</b> saves the list and runs AddmusicK to insert all the songs in the list into your selected ROM.
+
+Songs in either tab can be selected and dragged to re-order the list.
+Each row has 4 buttons:
+- <span class="button-image row"><svg><use href="#folder-open"/></svg></span> <b>Insert Song Into Slot</b> inserts an MML/zip into the respective row, replacing the song that was previously there.
+- <span class="button-image row"><svg><use href="#tray-down"/></svg></span> <b>Load Song In SPC Studio</b> imports the song into the main window for editing. Double-clicking a song in the list also achieves this.
+- <span class="button-image row"><svg><use href="#pencil"/></svg></span> <b>Edit MML</b> opens the MML .txt file in a text editor.
+- <span class="button-image row"><svg><use href="#bin"/></svg></span> <b>Remove Song From Slot</b> clears the row (and deletes it if there are no songs inserted after it).
+- The <span class="button-image row"><svg><use href="#plus"/></svg></span> button at the bottom simply adds an empty row at the bottom.
+
+
+<h2 id="instrument-picker">Instrument Picker</h2>
+The Instrument Picker reads all the instruments stored in SPC Studio's <i>Instruments</i> folder and displays them in a tree structure. This is just a small file management system that can be used as a library for quickly searching and auditioning the right instruments to pick for your song.
+The list will likely be empty when you first open it. To add instruments to the list, export/extract instruments into the <i>Instruments</i> folder adjacent to <i>SpcStudio.exe</i>. This can be done through the instrument panel, the Instruments menu, or with the SPC Player.
+
+The instrument picker displays the entire folder structure of the <i>Instruments</i> folder. Sub-folders can be opened/closed by <b>clicking on the arrow</b> on the left, or by <b>double-clicking</b> on its row.
+Instruments and folders can be freely dragged into different folders.
+
+Like in other instrument tables/lists, the instrument can be auditioned by <b>right-clicking on its row</b> or by clicking the <span class="button-image row"><svg><use href="#play"/></svg></span> <b>play button</b>.
+Add the instrument to the current song by <b>double-clicking</b> it in the list, or by using the <span class="button-image row"><svg><use href="#plus"/></svg></span> button (shortcut: <i>Enter</i>).
+<span class="button-image row"><svg><use href="#content-copy"/></svg></span> <b>Duplicate Instrument</b> (shortcut: <i>Ctrl+D</i>) makes a copy of the instrument in the same folder. This can be useful if you want to have the same instrument listed in multiple folders, for example a guitar instrument from Donkey Kong Country 2 could be in a <i>Guitars</i> folder and in a <i>DKC2</i> folder.
+<span class="button-image row"><svg><use href="#bin"/></svg></span> <b>Delete Instrument</b> (shortcut: <i>Delete</i>) deletes the instrument, that is, it deletes the actual .spcins file from your system.
+<span class="button-image row"><svg><use href="#pencil"/></svg></span> <b>Rename Instrument</b> (shortcut: <i>F2</i>) renames the instrument - again the file on your system.
+
+Similar buttons exist on folder rows:
+Use the <span class="button-image row"><svg><use href="#plus"/></svg></span> button to add all instruments in that folder (and its sub-folders!) to the current song.
+<span class="button-image row"><svg><use href="#content-copy"/></svg></span> <b>Duplicate Folder</b> (shortcut: <i>Ctrl+D</i>) makes a copy of the folder, together with its instruments.
+<span class="button-image row"><svg><use href="#bin"/></svg></span> <b>Delete Folder</b> (shortcut: <i>Delete</i>) deletes the folder from your file system.
+<span class="button-image row"><svg><use href="#pencil"/></svg></span> <b>Rename Folder</b> (shortcut: <i>F2</i>) renames the folder on your file system.
+
+<b>Add Folder</b> creates a new sub-folder.
+Use the <b>search bar</b> to quickly search for specific instruments or folders.
+
+
+<h2 id="sample-editor">Sample Editor</h2>
+The sample editor can be used for creating or editing samples, with automated loop controls.
+Creating or finding the right sample for an instrument can be done in various ways, such as:
+- Importing a sample from .brr or .wav/.mp3/.flac.
+- Extracting a chunk of audio from a song (.wav/.mp3/.flac) through the <a href="#audio-editor"><b>Audio Editor</b></a>.
+- Reusing a sample from another instrument or another song.
+
+When you open the sample editor, the sample used by the currently selected instrument will be automatically selected. Use the <b>sample dropdown</b> at the top to select another sample. Just like in the sample dropdown on the instrument panel, custom samples are listed above original SMW samples. Original SMW samples cannot be edited in the sample editor, however they can be duplicated (and then further edited) and exported just like custom samples.
+
+To play around with the sample editor's controls, I suggest selecting a custom instrument (using a custom sample) and then opening the sample editor. Play/pause/stop controls are the same as in the main window.
+<span class="button-image"><svg><use href="#pencil"/></svg></span> <b>Rename Sample</b> can be used to rename the current sample.
+Samples either do or don't loop - this can be controlled with the <b>Loop</b> checkbox above the graph. Looping samples are more common, you'd use a non-looping sample for, for example, a percussion hit.
+
+In the middle we have a graph that draws the <b>waveform</b> of the sample. It is also used for the core editing controls of the sample editor.
+Use <b>scrollwheel-drag</b> to pan the waveform, <b>Ctrl+scrollwheel</b> to zoom it, and regular <b>scrollwheel</b> to scroll horizontally.
+You'll notice the waveform has a draggable <b>playback marker</b> and <b>loop marker </b>just like in the piano roll. The playback marker can also be positioned by simply <b>left-clicking</b> inside the graph. The loop marker can also be positioned with <b>Ctrl + scrollwheel-click</b>, and <b>Ctrl+Home</b> puts it at the start of the sample.
+Drag the loop marker around while playing a looping sample and you'll hear and see the effect: the loop marker controls the position the sample loops back to from the end.
+
+For basic editing, we need to select a chunk of the sample, which is done by <b>right-dragging</b> across the waveform.
+- <b>Shift + right-click</b> selects the segment between the playback marker and the cursor if there is no selection yet. For an existing selection, this resizes the selection up to the cursor.
+- <b>Shift + Home/End</b> selects the segment between the playback marker and the start/end of the sample.
+- <b>Ctrl+A</b> selects the entire sample.
+- <b>Shift+Space</b> plays the sample looped.
+- <b>Ctrl+Space</b> plays the selection.
+- <b>Ctrl+Shift+Space</b> plays the selection looped.
+- <b>Shift + left/right</b> arrow key puts the playback marker at the start/end of a selection.
+- <b>Ctrl + left/right</b> arrow key puts the loop marker at the start/end of a selection.
+- A selection can be cut/copied/pasted/deleted with the usual <b>Ctrl+X/C/V</b> and <b>Delete/Backspace</b>. Note that a paste will override any current selection, or be inserted at the playback marker if there is no selection.
+
+Songs inserted in SMW hacks often reuse samples from other (SNES) games. As you know by now, SMWCentral songs can be imported with their samples directly, and using samples from a song from any SNES game can be done with <i>Transcribe From SPC...</i>. These samples normally do not need to be edited anymore, except of course if you want to alter the sound.
+
+Creating a sample from .wav or .mp3 often does require editing and tweaking in the sample editor. Let's go through a typical workflow for doing this.
+A sample can be directly imported with <b>Sample > Import Sample(s)</b> - this supports .brr, .wav, .mp3, and .flac. This is meant for samples that have already been cut down to, let's say, a few seconds maximally, after which they can be further trimmed and tweaked in the sample editor. Use the <a href="#audio-editor"><b>Audio Editor</b></a> instead if you want to extract a sample from a larger chunk (e.g. a full song), more on that down below.
+
+I recommend starting with a guitar pluck sample, or something similar. After importing the .wav/.mp3 sample, you may notice the pitch being different from the original. This is because the sample editor autotunes the sample to a C4 pitch. Use the <b>Pitch</b> controls (slider, or Tone + Cents fields, or Hz field) to re-tweak the pitch. It's important to know that this only affects the playback of the sample in the sample editor - the actual pitch the notes play at is determined by the instrument's Tuning and the Tone of the notes.
+
+While editing a sample (before setting a loop point), I recommend playing it looped with <i>Shift+Space</i>, or you can just create an instrument using the sample, place notes, and audition the song while you tweak the sample.
+Often you'd want to trim the sample to ensure it starts at the exact right moment, without a delay. You can simply select the start of the sample and cut out a chunk, or use <b>Process > Trim Silent Ends</b> to automatically remove silent starts/ends.
+Then to ensure the sample plays with no clipping noise at the start, it can be useful to fade in a tiny selection at the start with <b>Process > Fade In</b>.
+
+Next, a sample may have been imported at a low volume. It's important that the base volumes of samples/instruments are roughly equalized. While the instrument panel has controls to tweak this per-instrument, samples can be normalized to ensure they're just as loud as they need to be. To do this, open the <b>Effects</b> section and tick <b>Normalize</b>.
+
+Next, since samples can take up a large part of your song's available ARAM, we want to ensure they're not too large. Watch the sample's size readout (bottom-right) change as you tweak the sample.
+While cutting off audio is the obvious way to make a sample smaller, you can also lower its rate with the <b>Rate</b> controls. In simple terms, this affects the 'audio quality' of the sample. For high-quality instrument recordings, dragging down the rate quickly has an audible effect, but a rate of 16000 Hz may still be acceptable. For synth or percussion sounds, it's often safe to drag it down much lower.
+
+Now the tricky part: setting a good loop point. Take a look at the original SMW samples and you'll notice that their loops (the part right of the green marker) are typically just a few milliseconds long. For instruments/notes that are meant to play sustained (rather than a short hit), looping the sample is crucial to ensure it does not eat up too much ARAM.
+Applying a loop comes down to trimming the end of the sample and setting the loop point before it. Tweaking these manually to find a good loop can be a big hassle, so the sample editor has features to set the most optimal loop automatically.
+
+First, tick the <b>Loop</b> checkbox above the waveform for your imported sample. Now select a range in the waveform inside which the loop should be applied. If you chose a guitar pluck, look for a relatively flat segment after the loud onset, for example make a selection from 100ms to 250ms. Then click <b>Apply Loop</b> to apply the loop within the selection. Notice this automatically cuts off the remainder of the sample.
+If you're not happy with how the loop sounds, the <a href="#loop-options"><b>Loop Options</b></a> exist to tweak the way <i>Apply Loop</i> works. Keep in mind these are experimental features and the loop finding mechanism is likely to improve in future versions of SPC Studio.
+One thing to know: setting a loop point should always happen after determining the rate. If you've used <i>Apply Loop</i> already and then drag the <i>Rate</i> slider, the loop will be all off and the sample will sound completely different.
+
+Besides <i>Normalize</i>, the <b>Effects</b> section contains a few more controls that affect the sample's audio. The top-to-bottom order of these controls is the order in which they're applied to the sample.
+- <b>Lowpass</b> cuts off high frequencies, so the sample will sound duller the further you drag it down.
+- <b>Highpass</b> does the opposite: it cuts off low frequencies, making the sample sound thinner.
+- <b>Gain</b> controls the volume of the whole sample.
+The <i>Effects</i> section is under construction, more controls are planned for it.
+
+The sample editor has a number of menus, with corresponding buttons below it.
+- <b>Sample</b>:
+	- <b>New Sample</b> (shortcut: <i>Ctrl+N</i>) creates a new sample with an empty waveform.
+	- <b>Import Sample(s)...</b> (shortcut: <i>Ctrl+O</i>) imports one or more samples from .brr, .wav, .mp3, or .flac.
+	- <b>Export Sample...</b> (shortcut: <i>Ctrl+E</i>) exports the current sample to .brr.
+	- <b>Export Sample To WAV...</b> exports the current sample to .wav.
+	- <b>Export Sample To MP3...</b> exports the current sample to .mp3.
+	- <b>Export All Samples</b> exports all of the song's samples to .brr files in a specified folder.
+	- <b>Duplicate Sample</b> (shortcut: <i>Ctrl+D</i>) creates a copy of the current sample.
+	- <b>Create Chord Sample...</b> opens the <a href="#create-chord-sample"><b>Create Chord Sample</b></a> window.
+	- <b>Delete Sample</b> deletes the current sample.
+	- <b>Open Audio Editor</b> opens the <a href="#audio-editor"><b>Audio Editor</b></a> window.
+	- <b>Open [sample] In Audio Editor</b> opens the current sample in the <a href="#audio-editor"><b>Audio Editor</b></a> window.
+	- <b>Recent Files</b> lists the most recently imported samples.
+- <b>Edit</b>: this menu contains basic editing controls, most of which are self-explanatory. Three that may not be:
+	- <b>Paste Mixed</b>: whereas a regular paste inserts a chunk of audio, making the sample longer, <i>Paste Mixed</i> mixes in a paste with the current audio.
+	- <b>Trim</b> cuts out all audio outside of the current selection.
+	- <b>Select Loop</b> selects the audio from the loop marker until the end of the sample.
+- <b>Process</b>:
+	- <b>Fade In</b> fades in the volume of the current selection from 0 to the current volume.
+	- <b>Fade Out</b> fades out the volume of the current selection from the current volume to 0.
+	- <b>Trim Silent Ends</b> cuts out a silent start or end from the sample.
+	- <b>Reverse</b> reverses the audio of the selection or full sample.
+	- <b>Apply Loop</b>: finds and applies an optimal loop to the sample, based on the options set in <a href="#loop-options"><b>Loop Options</b></a>.
+	- The remaining options in the Process menu are operations that are normally part of the <i>Apply Loop</i> procedure, but can be applied individually as well. See <a href="#loop-options"><b>Loop Options</b></a> for explanations.
+- <b>Options</b>:
+	- <b>Loop Options...</b> opens the <a href="#loop-options"><b>Loop Options</b></a> window.
+
+
+<h3 id="loop-options">Loop Options</h3>
+The Loop Options window contains a number of controls for how <i>Apply Loop</i> really works. At the fundamental level, <i>Apply Loop</i> compares small chunks of audio and finds the best match to base the loop on.
+
+Two options affect how the optimal loop is searched:
+- <b>Prefer Shortest Loop</b> picks the shortest loop that sounds about as smooth as the best one. When unticked, it picks the smoothest loop instead, regardless of its length.
+- <b>Try Loop Starts Between Blocks</b> applies a finer but slower search for loop starts.
+
+After the optimal loop was found, the options below control how the loop is then processed to make it sound smoother. These processing operations happen in this order:
+- <b>Fit Loop To Blocks</b> lowers the sample's rate slightly to prevent the loop from going out of tune with the rest of the sample.
+- <b>Flatten Volume</b> evens out the volume inside the loop.
+- <b>Crossfade Loop</b> blends the loop's end into its start.
+- <b>Smooth Cycles</b> averages out waves inside the loop to prevent peaks.
+
+Three sliders control the degrees of the above effects:
+- <b>Fit Loop Max Rate Loss</b> controls how far the sample's rate may maximally be lowered with <i>Fit Loop To Blocks</i>, as a percentage of the sample's current rate.
+- <b>Crossfade Length</b> controls how much of the loop <i>Crossfade Loop</i> blends, as a percentage of the loop's length.
+- <b>Smooth Cycles Effect</b> controls how strongly <i>Smooth Cycles</i> pulls each wave toward the average. 100% makes them all match.
+
+
+<h3 id="create-chord-sample">Create Chord Sample</h3>
+The Create Chord Sample window can be used to create a new sample by fusing multiple instances of an existing sample played at different pitches. This can be useful if you want to play notes in a (specific) chord without having to spend extra channels on it.
+<b>Left-click</b> a key on the piano display to include its tone in the chord, <b>right-click</b> a key to exclude it. Use the <b>Create Chord</b> button to create the new sample from the included tones.
+The window has the same play/stop controls as the sample editor does, for auditioning the sample as you add or remove tones.
+
+To ensure a chord sample still loops correctly after the loop had already been set on the original sample, each new tone must be slightly detuned to an exact fraction of the original sample's pitch. However, this can result in a chord with imperfect tones.
+The <b>Tune By Ratios</b> checkbox controls whether this detuning takes place. I recommend leaving it on for looping samples, but for non-looping samples you may want to compare the two results against each other.
+
+
+<h2 id="audio-editor">Audio Editor</h2>
+The audio editor can be useful if you want to extract a sample from a song, since a full-length song is too big to be processed by the sample editor directly. Think of the audio editor as a very light-weight Audacity-style tool.
+Use <b>Audio > Open Audio File...</b> to load a song - .mp3, .wav, and .flac are supported.
+
+The audio editor features a <b>waveform</b> graph with the same playback/zoom/selection/editing controls as in the sample editor, and with a transport bar below it very much like in SPC Studio's main window.
+If you import a stereo song, you'll notice the left and right channels are displayed separately in the waveform. It's important to know that extracting a sample from a stereo song means you'll either have to choose one of the two channels to extract it from, or the two channels have to be fused to a single mono channel first.
+Use the <span class="button-image row"><svg><use href="#solo"/></svg></span> <b>solo</b> button on the left to solo out the left or right channel - this channel will then play centered rather than panned left/right.
+To play a stereo song in mono (both channels fused), tick the <b>Mono</b> checkbox, or use <b>Mix To Mono</b> to apply this fuse as an operation on the song.
+
+The trick to extracting a good sample from a song is (normally) that it needs to be from an instrument that plays in isolation and plays a single note rather than a chord. Trying to build a sample from a specific instrument playing in a typical multi-instrument song with rich harmonics is, unfortunately, often impossible.
+The editing controls may help out a bit here. Note how you can select and edit (cut/copy/paste/etc.) audio chunks from each individual channel, or for both channels together by simply dragging the selection across both channels.
+Once you've found a good audio chunk to build a sample from (<i>Ctrl+Space</i> is your friend), make sure you have it selected, then press <b>Create Sample</b> to import it into the sample editor. A stereo selection will be automatically flattened into a mono sample.
+Try to make an audio chunk no larger than a second or two before creating the sample, to avoid performance issues in the sample editor.
+
+The audio editor's menus speak for themselves: the <b>Audio</b> menu contains the same functionalities as the buttons above the waveform as well as <b>Recent Files</b>, and the <b>Edit</b> menu lists the same operations as those in the sample editor.
+
+
+<h2 id="spc-player">SPC Player</h2>
+The SPC Player window can be used to play and visualize SPC music and extract instruments and samples from it, as well as transcribe the whole song into the main window for editing.
+The three buttons at the top are for the core functionalities:
+- <span class="button-image"><svg><use href="#tray-down"/></svg></span> <b>Load SPC</b> (shortcut: <i>Ctrl+O</i>) opens an SPC.
+- <b>Transcribe</b> transcribes the loaded SPC to an SPC Studio song, and loads that in the main window. This uses fairly complex mapping logic to accurately transform the voice data into notes, and to build instruments out of samples together with the effects and properties most commonly used on those samples in the SPC.
+- <b>Transcribe To Marker</b> does the same as Transcribe, except it only transcribes the song up to where the playback marker is positioned.
+
+After loading an SPC, the main graph shows the 8 <b>voices</b> (roughly corresponding to the 8 channels of the SMW sound engine, though not exactly the same), with color-coded samples playing per voice.
+Click anywhere inside the graph to audition the voice as it plays at that moment.
+Each horizontal line in the graph represents a stretch of a particular sample being played at a specific pitch. These should not be confused with actual notes (since we're talking about a different data model), but often do correspond to them.
+The graph uses a draggable playback marker just like in the piano roll, and a loop marker (for songs that loop at all) of which the position cannot be edited.
+
+The graph uses similar scroll/zoom controls to the piano roll:
+- <b>Scrollwheel-drag</b> pans the graph in the drag direction.
+- <b>Scrollwheel scroll</b> to scroll horizontally.
+- <b>Ctrl + scrollwheel</b> to zoom horizontally.
+- <b>Alt + scrollwheel</b> to widen or shrink a specific voice in the graph.
+- <b>Home/End</b> to move the view to the start/end of the song.
+
+The <b>voice buttons</b> on the left work much the same as the channel buttons in the main window: click one to display the audio played in that voice, and use the <span class="button-image row"><svg><use href="#mute"/></svg></span> <span class="button-image row"><svg><use href="#solo"/></svg></span> <b>mute/solo buttons</b> to mute/solo the voice.
+The <b>Stacked</b> button on top is the default view: all 8 voices stacked in the graph.
+The <b>transport bar</b> at the bottom functions exactly like in the main window, with play/stop buttons and volume/pitch/tempo/playback sliders.
+
+The side panel on the right contains 3 tabs: Song, Voices, and Samples.
+
+The <b>song panel</b> shows song-wide properties:
+- <b>Metadata</b>: the same fields as those in the main window's <a href="#song-panel"><b>song panel</b></a>. These were normally filled in by the person who built the .spc file from the original game's ROM. Transcribing the SPC copies over the metadata to the main window.
+- <b>Volume</b>: the song's left and right volume respectively. These values can change throughout the song.
+- <b>Echo</b>: the same settings as those in the <i>Echo Volume</i> and <i>Echo Setup</i> <a href="#lane-stack"><b>lanes</b></a>. <i>Writes</i> means whether the current sound is echoed at all. The echo values can change throughout the song.
+
+The voices panel displays data about each of the voices at the current point in the song:
+- <b>Sample</b>: the id number of the sample played on that voice. This corresponds directly to the samples listed in the samples panel.
+- <b>ADSR</b> and <b>GAIN</b>: the envelope shape the current sample is played at. Reading these hex values properly is outside the scope of this manual.
+- <b>Pitch</b>: the relative pitch the current sample is played at.
+- <b>ENVX</b>: the volume the sample currently plays at relative to the envelope.
+- <b>Volume</b>: the voice's left and right volumes respectively.
+- <b>Echo</b>: whether the voice currently plays with echo.
+- <b>Noise</b>: whether the voice currently uses the noise generator.
+Each row can show as lit or dimmed, indicating whether the voice is currently playing in the song.
+<b>Left-click</b> a voice row or use the <span class="button-image row"><svg><use href="#play"/></svg></span> <b>play button</b> to audition it as it plays at the current position.
+The <span class="button-image row"><svg><use href="#plus"/></svg></span> <b>Add Instrument To Song</b> button is the most useful feature of the voices panel: it transcribes the voice in the current position in the song to an instrument and adds that instrument to the current song in the main window.
+
+The samples panel lists all the samples used in the current song, color-coded to match the lines in SPC Player's graph.
+Each row can show as lit or dimmed, indicating whether the sample is currently played by any voice in the song.
+The two columns simply show the length of the sample in blocks, and whether the sample loops.
+<b>Left-click</b> a sample row or use the <span class="button-image row"><svg><use href="#play"/></svg></span> <b>play button</b> to audition the sample.
+A sample can be muted or soloed by the <span class="button-image row"><svg><use href="#mute"/></svg></span> <span class="button-image row"><svg><use href="#solo"/></svg></span> <b>mute/solo buttons</b> on each row.
+Use the <span class="button-image row"><svg><use href="#plus"/></svg></span> <b>Add Sample To Song</b> button to directly add the sample to the current song in the main window.
+
+The SPC Player has 3 menus:
+- <b>File</b>: this simply lists the functionalities already used by the 3 buttons below it, as well as a list of <b>Recent Files</b>.
+- <b>Instruments</b>:
+	- <b>Export Instruments...</b> transcribes every combination of sample + envelope in the song to an instrument, and saves them as .spcins files to a folder. Note that this is independent of the current playback position in the song.
+	- <b>Add Instruments To Current Song</b>: same as above, except it adds the instruments to the current song in the main window, rather than saving them to a folder.
+- <b>Samples</b>:
+	- <b>Export Samples...</b> saves every sample in the song as .brr files to a folder.
+	- <b>Add Samples To Current Song</b>: same as above, except it adds the samples to the current song in the main window, rather than saving them to a folder.
+
+</body>
+</html>

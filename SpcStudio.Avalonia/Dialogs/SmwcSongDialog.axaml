@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:theme="using:SpcStudio.Theme"
+        xmlns:app="using:SpcStudio"
+        xmlns:controls="using:SpcStudio.Controls"
+        x:Class="SpcStudio.SmwcSongDialog"
+        Width="{x:Static app:SmwcSongDialog.OpeningWidth}" MinWidth="{x:Static app:SmwcSongDialog.OpeningWidth}">
+    <DockPanel Classes="dialogBody">
+        <SelectableTextBlock DockPanel.Dock="Top" Classes="dialogMessage" Text="{x:Static app:QuestionsAndNotices.SearchSmwcSong}"/>
+        <DockPanel DockPanel.Dock="Top" Margin="{theme:SpaceThickness Top={x:Static theme:Space.Px12}}">
+            <Button x:Name="SearchButton" DockPanel.Dock="Right" Classes="squareIcon" ToolTip.Tip="{x:Static app:Tooltips.SearchSong}"
+                    Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px12}}" Click="OnSearchClick">
+                <theme:IconShape Data="{x:Static theme:AppIcons.Magnify}"/>
+            </Button>
+            <TextBox x:Name="SearchField" controls:FieldInput.Accepts="Text"/>
+        </DockPanel>
+        <Grid DockPanel.Dock="Bottom">
+            <StackPanel x:Name="PageButtons" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Spacing="{x:Static theme:Space.Px8}" IsVisible="False"/>
+            <Panel Height="{StaticResource FieldHeight}" VerticalAlignment="Bottom">
+                <TextBlock x:Name="ResultCount" HorizontalAlignment="Center" VerticalAlignment="Center" FontFeatures="{x:Static theme:AppFonts.Tabular}"/>
+            </Panel>
+            <controls:ConfirmButtonRow x:Name="ButtonRow" ConfirmClick="OnConfirmClick" CancelClick="OnDismissClick"/>
+        </Grid>
+        <controls:ListTable x:Name="ResultTable" Margin="{theme:SpaceThickness Top={x:Static theme:Space.Px20}}" VerticalAlignment="Top" IsVisible="False"/>
+    </DockPanel>
+</Window>
