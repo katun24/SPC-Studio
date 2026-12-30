@@ -1,0 +1,35 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:SpcStudio"
+        xmlns:controls="using:SpcStudio.Controls"
+        xmlns:theme="using:SpcStudio.Theme"
+        x:Class="SpcStudio.AudioEditorWindow"
+        Title="{x:Static app:WindowTitles.AudioEditor}"
+        Background="{StaticResource PanelBrush}">
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="Audio" SubmenuOpened="OnAudioMenuOpened">
+                <MenuItem Header="Open Audio File..." InputGesture="{x:Static app:Shortcuts.OpenAudioFile}" Click="OnOpenAudioFileClick"/>
+                <MenuItem x:Name="CreateSampleItem" Header="Create Sample From Selection" Click="OnCreateSampleClick"/>
+                <MenuItem x:Name="MixToMonoItem" Header="{x:Static app:MenuHeaders.MixToMono}" Click="OnMixToMonoClick"/>
+                <MenuItem x:Name="RecentFilesItem"/>
+            </MenuItem>
+            <MenuItem x:Name="EditMenu" Header="{x:Static app:MenuHeaders.Edit}"/>
+        </Menu>
+        <controls:TransportBar x:Name="Transport" DockPanel.Dock="Bottom"/>
+        <DockPanel Margin="{x:Static app:WaveformWindow.ContentMarginAboveTransportBar}">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="{x:Static theme:Space.Px8}">
+                <Button x:Name="OpenAudioFileButton" ToolTip.Tip="{x:Static app:Tooltips.OpenAudioFile}" Classes="squareIcon"
+                        VerticalAlignment="Center" Click="OnOpenAudioFileClick">
+                    <theme:IconShape Data="{x:Static theme:AppIcons.TrayDown}"/>
+                </Button>
+                <Button x:Name="CreateSampleButton" Content="Create Sample" Classes="textButton" VerticalAlignment="Center" Click="OnCreateSampleClick"/>
+                <StackPanel Orientation="Horizontal" Spacing="{x:Static theme:Space.Px24}">
+                    <Button x:Name="MixToMonoButton" Content="{x:Static app:MenuHeaders.MixToMono}" Classes="textButton" VerticalAlignment="Center" Click="OnMixToMonoClick"/>
+                    <CheckBox x:Name="MonoCheckBox" Content="Mono" IsVisible="False" Focusable="False" VerticalAlignment="Center" Click="OnMonoClick"/>
+                </StackPanel>
+            </StackPanel>
+            <controls:WaveformFrame x:Name="WaveFrame" Margin="{theme:SpaceThickness Top={x:Static theme:Space.Px8}}"/>
+        </DockPanel>
+    </DockPanel>
+</Window>

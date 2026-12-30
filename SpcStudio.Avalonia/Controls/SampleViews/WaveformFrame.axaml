@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SpcStudio.Controls"
+             xmlns:theme="using:SpcStudio.Theme"
+             x:Class="SpcStudio.Controls.WaveformFrame"
+             ClipToBounds="False">
+    <Grid ColumnDefinitions="Auto,*">
+        <controls:ChannelBandColumn x:Name="ChannelHeaders" IsVisible="False"
+                                    Margin="{theme:SpaceThickness Right={x:Static theme:Space.Px8}}"/>
+        <Panel Grid.Column="1">
+            <Border Classes="surfaceFrame">
+                <DockPanel>
+                    <controls:SampleRuler x:Name="Ruler" DockPanel.Dock="Top"/>
+                    <Panel DockPanel.Dock="Bottom" Classes="reservedBarRow">
+                        <ScrollBar x:Name="WaveScroll" Orientation="Horizontal"
+                                   IsVisible="False" Minimum="0"/>
+                    </Panel>
+                    <controls:WaveformView x:Name="Waveform"/>
+                </DockPanel>
+            </Border>
+            <controls:SurfaceMarkerLayer x:Name="WaveMarkers"/>
+        </Panel>
+    </Grid>
+</UserControl>

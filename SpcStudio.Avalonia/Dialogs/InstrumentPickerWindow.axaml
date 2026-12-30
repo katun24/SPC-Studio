@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:theme="using:SpcStudio.Theme"
+        xmlns:app="using:SpcStudio"
+        xmlns:controls="using:SpcStudio.Controls"
+        x:Class="SpcStudio.InstrumentPickerWindow"
+        Title="{x:Static app:WindowTitles.InstrumentPicker}"
+        Background="{StaticResource PanelBrush}"
+        Width="{x:Static app:InstrumentPickerWindow.OpeningWidth}" Height="{x:Static app:InstrumentPickerWindow.OpeningHeight}"
+        MinWidth="{x:Static app:InstrumentPickerWindow.OpeningWidth}" MinHeight="{x:Static app:InstrumentPickerWindow.OpeningHeight}">
+    <controls:WindowBody>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,*">
+            <Button HorizontalAlignment="Left" Content="Add Folder"
+                    Classes="textButton" Click="OnAddFolderClick"/>
+            <Panel Grid.Column="1">
+                <TextBox x:Name="SearchField" controls:FieldInput.Accepts="DiskName"/>
+                <theme:IconShape x:Name="SearchIcon" Data="{x:Static theme:AppIcons.Magnify}" Fill="{StaticResource TextSecondaryBrush}"
+                                 HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                                 Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px9}}"/>
+            </Panel>
+        </Grid>
+        <controls:ListFrame x:Name="TreeList"/>
+    </controls:WindowBody>
+</Window>

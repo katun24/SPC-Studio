@@ -1,0 +1,127 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:SpcStudio"
+        xmlns:controls="using:SpcStudio.Controls"
+        xmlns:theme="using:SpcStudio.Theme"
+        x:Class="SpcStudio.SampleEditorWindow"
+        Title="{x:Static app:WindowTitles.SampleEditor}"
+        Background="{StaticResource PanelBrush}">
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="Sample" SubmenuOpened="OnSampleMenuOpened">
+                <MenuItem x:Name="NewSampleItem" Header="New Sample" InputGesture="{x:Static app:Shortcuts.NewSample}" Click="OnCreateClick"/>
+                <MenuItem x:Name="ImportSamplesItem" Header="{x:Static app:MenuHeaders.ImportSamples}" InputGesture="{x:Static app:Shortcuts.ImportSamples}" Click="OnImportClick"/>
+                <MenuItem x:Name="ExportSampleItem" Header="Export Sample..." InputGesture="{x:Static app:Shortcuts.ExportSample}" Click="OnExportSampleClick"/>
+                <MenuItem x:Name="ExportSampleToWavItem" Header="Export Sample To WAV..." Click="OnExportSampleToWavClick"/>
+                <MenuItem x:Name="ExportSampleToMp3Item" Header="Export Sample To MP3..." Click="OnExportSampleToMp3Click"/>
+                <MenuItem x:Name="ExportAllSamplesItem" Header="{x:Static app:MenuHeaders.ExportAllSamples}" Click="OnExportAllClick"/>
+                <MenuItem x:Name="DuplicateSampleItem" Header="Duplicate Sample" InputGesture="{x:Static app:Shortcuts.DuplicateSample}" Click="OnDuplicateClick"/>
+                <MenuItem x:Name="CreateChordSampleItem" Header="Create Chord Sample..." Click="OnCreateChordSampleClick"/>
+                <MenuItem x:Name="DeleteSampleItem" Header="Delete Sample" Click="OnDeleteClick"/>
+                <Separator/>
+                <MenuItem Header="{x:Static app:MenuHeaders.OpenAudioEditor}" Click="OnOpenAudioEditorClick"/>
+                <MenuItem x:Name="OpenSampleInAudioEditorItem" Click="OnOpenSampleInAudioEditorClick"/>
+                <MenuItem x:Name="RecentFilesItem"/>
+            </MenuItem>
+            <MenuItem x:Name="EditMenu" Header="{x:Static app:MenuHeaders.Edit}">
+                <Separator/>
+                <MenuItem Header="Select Loop" Tag="{x:Static controls:SampleEditKind.SelectLoop}"/>
+            </MenuItem>
+            <MenuItem x:Name="ProcessMenu" Header="Process">
+                <MenuItem Header="Fade In" Tag="{x:Static controls:SampleEditKind.FadeIn}"/>
+                <MenuItem Header="Fade Out" Tag="{x:Static controls:SampleEditKind.FadeOut}"/>
+                <MenuItem Header="Trim Silent Ends" Tag="{x:Static controls:SampleEditKind.TrimSilentEnds}"/>
+                <MenuItem Header="Reverse" Tag="{x:Static controls:SampleEditKind.Reverse}"/>
+                <Separator/>
+                <MenuItem Header="{x:Static app:MenuHeaders.ApplyLoop}" Tag="{x:Static controls:SampleEditKind.FindLoop}"/>
+                <MenuItem Header="Fit Loop To Blocks" Tag="{x:Static controls:SampleEditKind.FitLoopToBlocks}"/>
+                <MenuItem Header="Flatten Volume" Tag="{x:Static controls:SampleEditKind.FlattenVolume}"/>
+                <MenuItem Header="Crossfade Loop" Tag="{x:Static controls:SampleEditKind.CrossfadeLoop}"/>
+                <MenuItem Header="Smooth Cycles" Tag="{x:Static controls:SampleEditKind.SmoothCycles}"/>
+            </MenuItem>
+            <MenuItem Header="Options">
+                <MenuItem Header="Loop Options..." Click="OnLoopOptionsClick"/>
+            </MenuItem>
+        </Menu>
+        <DockPanel Margin="{x:Static app:WaveformWindow.ContentMargin}">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,*">
+                <StackPanel Grid.Column="0" Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <Button x:Name="CreateButton" ToolTip.Tip="{x:Static app:Tooltips.NewSample}" Classes="squareIcon"
+                            Click="OnCreateClick">
+                        <theme:IconShape Data="{x:Static theme:AppIcons.Plus}"/>
+                    </Button>
+                    <Button x:Name="ImportButton" ToolTip.Tip="{x:Static app:Tooltips.ImportSamples}" Classes="squareIcon" Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}"
+                            Click="OnImportClick">
+                        <theme:IconShape Data="{x:Static theme:AppIcons.TrayDown}"/>
+                    </Button>
+                    <Button x:Name="ExportSampleButton" ToolTip.Tip="{x:Static app:Tooltips.ExportSample}" Classes="squareIcon" Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}"
+                            Click="OnExportSampleClick">
+                        <theme:IconShape Data="{x:Static theme:AppIcons.TrayUp}"/>
+                    </Button>
+                    <Button x:Name="ExportAllButton" ToolTip.Tip="{x:Static app:Tooltips.ExportAllSamples}" Classes="squareIcon" Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}"
+                            Click="OnExportAllClick">
+                        <theme:IconShape Data="{x:Static theme:AppIcons.FolderUpload}"/>
+                    </Button>
+                    <Button x:Name="DuplicateButton" ToolTip.Tip="{x:Static app:Tooltips.DuplicateSample}" Classes="squareIcon" Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}"
+                            Click="OnDuplicateClick">
+                        <theme:IconShape Data="{x:Static theme:AppIcons.ContentCopy}"/>
+                    </Button>
+                    <Button x:Name="DeleteButton" ToolTip.Tip="{x:Static app:Tooltips.DeleteSample}" Classes="squareIcon" Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}"
+                            Click="OnDeleteClick">
+                        <theme:IconShape Data="{x:Static theme:AppIcons.Bin}"/>
+                    </Button>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="RenameButton" ToolTip.Tip="{x:Static app:Tooltips.RenameSample}" Classes="squareIcon" Focusable="False"
+                            Click="OnRenameClick">
+                        <theme:IconShape Data="{x:Static theme:AppIcons.Pencil}"/>
+                    </Button>
+                    <controls:RenamableDropDown x:Name="SamplePick" Width="280" NameCharacters="DiskName"
+                                                Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}">
+                        <ComboBox x:Name="SampleBox" HorizontalAlignment="Stretch"
+                                  ItemTemplate="{StaticResource NameItemTemplate}"
+                                  VerticalAlignment="Center" SelectionChanged="OnSampleSelected"/>
+                    </controls:RenamableDropDown>
+                </StackPanel>
+                <CheckBox x:Name="LoopBox" Grid.Column="2" Content="Loop" Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px14}}"
+                          HorizontalAlignment="Left" VerticalAlignment="Center"
+                          IsCheckedChanged="OnLoopChanged"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{x:Static theme:Space.Px8}"
+                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button x:Name="ApplyLoopButton" Content="{x:Static app:MenuHeaders.ApplyLoop}" Classes="textButton" Click="OnApplyLoopClick"/>
+                    <Button Content="{x:Static app:WindowTitles.AudioEditor}" Classes="textButton" Click="OnOpenAudioEditorClick"/>
+                </StackPanel>
+            </Grid>
+            <Panel DockPanel.Dock="Bottom" Margin="{x:Static app:WaveformWindow.GapAboveTransport}">
+                <controls:TransportButtons x:Name="Transport"/>
+                <SelectableTextBlock x:Name="SampleSizeText" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            </Panel>
+            <Grid x:Name="RateAndPitchRows" DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                  Margin="{theme:SpaceThickness Top={x:Static theme:Space.Px12} Bottom={x:Static theme:Space.Px6}}">
+                <controls:LabeledField Grid.Column="5" Label="{x:Static app:SettingLabels.Hertz}" HorizontalAlignment="Center"/>
+                <TextBlock Grid.Row="1" Text="Rate" Classes="fieldLabel"/>
+                <Slider x:Name="RateSlider" Grid.Row="1" Grid.Column="1" Classes="fieldSlider"/>
+                <TextBox x:Name="RateHzBox" Grid.Row="1" Grid.Column="5" Classes="numericField sixDigitField" VerticalAlignment="Center"/>
+                <Panel Grid.Row="2" Height="{x:Static theme:Space.Px12}"/>
+                <controls:LabeledField Grid.Row="3" Grid.Column="2" Label="{x:Static app:SettingLabels.NoteTone}" HorizontalAlignment="Center"
+                                       Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}"/>
+                <controls:LabeledField Grid.Row="3" Grid.Column="3" Label="{x:Static app:SettingLabels.Cents}" HorizontalAlignment="Center"
+                                       Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}"/>
+                <controls:LabeledField Grid.Row="3" Grid.Column="5" Label="{x:Static app:SettingLabels.Hertz}" HorizontalAlignment="Center"/>
+                <TextBlock Grid.Row="4" Text="Pitch" Classes="fieldLabel"/>
+                <Slider x:Name="PitchSlider" Grid.Row="4" Grid.Column="1" Classes="fieldSlider"/>
+                <TextBox x:Name="PitchToneBox" Grid.Row="4" Grid.Column="2" Classes="noteNameField" VerticalAlignment="Center"
+                         Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}"/>
+                <TextBox x:Name="PitchCentsBox" Grid.Row="4" Grid.Column="3" Classes="signedField" VerticalAlignment="Center"
+                         Margin="{theme:SpaceThickness Left={x:Static theme:Space.Px8}}"/>
+                <TextBlock Grid.Row="4" Grid.Column="4" Classes="fieldSlash" Margin="{theme:SpaceThickness Horizontal={x:Static theme:Space.Px6}}"/>
+                <TextBox x:Name="PitchHzBox" Grid.Row="4" Grid.Column="5" Classes="numericField sixDigitField" VerticalAlignment="Center"/>
+            </Grid>
+            <controls:PanelSection x:Name="RackSection" DockPanel.Dock="Bottom" Header="EFFECTS" Margin="{theme:SpaceThickness Top={x:Static theme:Space.Px12}}">
+                <StackPanel x:Name="RackRows"/>
+            </controls:PanelSection>
+            <controls:WaveformFrame x:Name="WaveFrame" Margin="{theme:SpaceThickness Top={x:Static theme:Space.Px8}}"/>
+        </DockPanel>
+    </DockPanel>
+</Window>
